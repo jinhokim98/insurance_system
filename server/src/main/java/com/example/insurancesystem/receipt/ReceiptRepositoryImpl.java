@@ -73,10 +73,44 @@ public class ReceiptRepositoryImpl implements ReceiptRepository {
 	@Override
 	public List<Receipt> findByContractId(long contractId) {
 		String sql = """
-				SELECT id, contract_id, manager_id, crash_time, crash_place, crash_detail, bill_amount, receipt_status
-				FROM receipt WHERE contract_id = ? ORDER BY id DESC
+				SELECT id, contract_id, manager_id, crash_time, crash_place,
+				       crash_detail, bill_amount, receipt_status
+				FROM receipt
+				WHERE contract_id = ?
+				ORDER BY id DESC
 				""";
 		return jdbcTemplate.query(sql, this::mapToObject, contractId);
+	}
+
+	@Override
+	public int startReview(long receiptId, long managerId) {
+		String sql = """
+				UPDATE receipt
+				SET receipt_status = ?
+				WHERE id = ?
+				  AND manager_id = ?
+				  AND receipt_status = ?
+				""";
+
+		return jdbcTemplate.update(
+				sql,
+				ReceiptStatus.REVIEW_START.name(),
+				receiptId,
+				managerId,
+				ReceiptStatus.RECEIVED.name()
+		);
+	}
+
+	@Override
+	public Optional<Receipt> findByIdAndManagerId(long receiptId, long managerId) {
+		String sql = """
+				SELECT id, contract_id, manager_id, crash_time, crash_place,
+				       crash_detail, bill_amount, receipt_status
+				FROM receipt
+				WHERE manager_id = ? AND id = ?;
+				""";
+
+		return jdbcTemplate.query(sql, this::mapToObject, managerId, receiptId).stream().findFirst();
 	}
 
 	@Override
@@ -145,8 +179,8 @@ public class ReceiptRepositoryImpl implements ReceiptRepository {
 	public int assignReceipt(long receiptId, long managerId) {
 		String sql = """
 				UPDATE receipt
-                SET manager_id = ?, receipt_status = 'REVIEW_START'
-                WHERE id = ? AND manager_id IS NULL AND receipt_status = 'RECEIVED'
+			            SET manager_id = ?
+				            WHERE id = ? AND manager_id IS NULL AND receipt_status = 'RECEIVED'
 				""";
 
 		return jdbcTemplate.update(sql, managerId, receiptId);

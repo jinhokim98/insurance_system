@@ -115,7 +115,33 @@ public class ReceiptServiceImpl implements ReceiptService {
 	public List<Receipt> findReviewTargets(long managerId) {
 		validateManagerId(managerId);
 		validateManager(managerId);
-		return receiptRepository.findByManagerIdAndStatus(managerId, ReceiptStatus.REVIEW_START);
+		return receiptRepository.findByManagerIdAndStatus(managerId, ReceiptStatus.RECEIVED);
+	}
+
+	@Override
+	@Transactional
+	public void startReview(long receiptId, long managerId) {
+		validateManagerId(managerId);
+		validateManager(managerId);
+		validateReceipt(receiptId);
+		Receipt receipt = receiptRepository.findByIdAndManagerId(receiptId, managerId)
+				.orElseThrow(() -> new ResponseStatusException(
+						HttpStatus.FORBIDDEN,
+						"해당 담당자에게 배정된 접수가 아닙니다."
+				));
+		if (receipt.getReceiptStatus() != ReceiptStatus.RECEIVED) {
+			throw new ResponseStatusException(
+						HttpStatus.CONFLICT,
+						"심사를 시작할 수 있는 상태가 아닙니다."
+			);
+		}
+
+		if (receiptRepository.startReview(receiptId, managerId) != 1) {
+			throw new ResponseStatusException(
+					HttpStatus.CONFLICT,
+					"다른 요청이 접수 상태를 변경했습니다."
+			);
+		}
 	}
 
 	private void validateManagerId(long managerId) {
@@ -126,7 +152,7 @@ public class ReceiptServiceImpl implements ReceiptService {
 			);
 		}
 	}
-	
+
 	private Manager validateManager(Long managerId) {
 		return managerRepository
 				.findById(managerId)

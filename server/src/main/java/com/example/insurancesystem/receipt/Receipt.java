@@ -25,6 +25,5 @@ public class Receipt {
             throw new IllegalStateException("미배정된 접수 상태에서만 담당자를 할당할 수 있습니다.");
         }
         this.managerId = managerId;
-        this.receiptStatus = ReceiptStatus.REVIEW_START;
     }
 }
