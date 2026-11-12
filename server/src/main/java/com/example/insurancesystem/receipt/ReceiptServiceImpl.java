@@ -119,31 +119,6 @@ public class ReceiptServiceImpl implements ReceiptService {
 	}
 
 	@Override
-	public Optional<Receipt> findReviewResult(long customerId, long receiptId) {
-		if (customerId <= 0 || receiptId <= 0) {
-			throw new ResponseStatusException(
-					HttpStatus.BAD_REQUEST,
-					"고객 ID와 접수 ID가 유효하지 않습니다."
-			);
-		}
-
-		Optional<Receipt> receipt = receiptRepository.findByIdAndCustomerId(receiptId, customerId);
-		if (receipt.isEmpty()) {
-			return Optional.empty();
-		}
-
-		ReceiptStatus status = receipt.get().getReceiptStatus();
-		if (status != ReceiptStatus.APPROVED && status != ReceiptStatus.REJECTED) {
-			throw new ResponseStatusException(
-					HttpStatus.CONFLICT,
-					"아직 심사가 완료되지 않은 접수입니다."
-			);
-		}
-
-		return receipt;
-	}
-
-	@Override
 	@Transactional
 	public void startReview(long receiptId, long managerId) {
 		validateManagerId(managerId);
@@ -210,49 +185,6 @@ public class ReceiptServiceImpl implements ReceiptService {
 
 		if (receiptRepository.assignManager(receipt.getId(), receipt.getManagerId()) != 1) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "다른 요청이 접수 상태 또는 담당자를 변경했습니다.");
-		}
-	}
-
-	@Override
-	@Transactional
-	public void approveReceipt(long receiptId, long managerId) {
-		completeReview(receiptId, managerId, ReceiptStatus.APPROVED);
-	}
-
-	@Override
-	@Transactional
-	public void rejectReceipt(long receiptId, long managerId) {
-		completeReview(receiptId, managerId, ReceiptStatus.REJECTED);
-	}
-
-	private void completeReview(long receiptId, long managerId, ReceiptStatus nextStatus) {
-		validateManagerId(managerId);
-		validateManager(managerId);
-		validateReceipt(receiptId);
-
-		Receipt receipt = receiptRepository.findByIdAndManagerId(receiptId, managerId)
-				.orElseThrow(() -> new ResponseStatusException(
-						HttpStatus.FORBIDDEN,
-						"해당 담당자에게 배정된 접수가 아닙니다."
-				));
-
-		if (receipt.getReceiptStatus() != ReceiptStatus.REVIEW_START) {
-			throw new ResponseStatusException(
-					HttpStatus.CONFLICT,
-					"심사 중인 접수만 승인 또는 거절할 수 있습니다."
-			);
-		}
-
-		if (receiptRepository.updateStatus(
-				receiptId,
-				managerId,
-				ReceiptStatus.REVIEW_START,
-				nextStatus
-		) != 1) {
-			throw new ResponseStatusException(
-					HttpStatus.CONFLICT,
-					"다른 요청이 심사 상태를 변경했습니다."
-			);
 		}
 	}
 

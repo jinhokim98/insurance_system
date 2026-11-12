@@ -5,6 +5,9 @@ import com.example.insurancesystem.ledger.LedgerRepository;
 import com.example.insurancesystem.receipt.Receipt;
 import com.example.insurancesystem.receipt.ReceiptRepository;
 import com.example.insurancesystem.receipt.ReceiptStatus;
+import com.example.insurancesystem.review.ClaimReview;
+import com.example.insurancesystem.review.ReviewDecision;
+import com.example.insurancesystem.review.ReviewRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -13,17 +16,20 @@ import org.springframework.web.server.ResponseStatusException;
 public class PayoutServiceImpl implements PayoutService {
 	private final PayoutRepository payoutRepository;
 	private final LedgerRepository ledgerRepository;
+	private final ReviewRepository reviewRepository;
 	private final ReceiptRepository receiptRepository;
 	private final ManagerRepository managerRepository;
 
 	public PayoutServiceImpl(
 			PayoutRepository payoutRepository,
 			LedgerRepository ledgerRepository,
+			ReviewRepository reviewRepository,
 			ReceiptRepository receiptRepository,
 			ManagerRepository managerRepository
 	) {
 		this.payoutRepository = payoutRepository;
 		this.ledgerRepository = ledgerRepository;
+		this.reviewRepository = reviewRepository;
 		this.receiptRepository = receiptRepository;
 		this.managerRepository = managerRepository;
 	}
@@ -43,7 +49,12 @@ public class PayoutServiceImpl implements PayoutService {
 						"해당 담당자에게 배정된 접수가 아닙니다."
 				));
 
-		if (receipt.getReceiptStatus() != ReceiptStatus.APPROVED) {
+		ClaimReview review = reviewRepository.findByReceiptId(receiptId)
+				.orElseThrow(() -> new ResponseStatusException(
+						HttpStatus.CONFLICT,
+						"심사 결과가 없습니다."
+				));
+		if (review.getDecision() != ReviewDecision.APPROVED) {
 			throw new ResponseStatusException(
 					HttpStatus.CONFLICT,
 					"승인된 접수만 지급할 수 있습니다."
@@ -57,14 +68,14 @@ public class PayoutServiceImpl implements PayoutService {
 			);
 		}
 
-		if (receipt.getBillAmount() == null || receipt.getBillAmount() <= 0) {
+		if (review.getApprovedAmount() == null || review.getApprovedAmount() <= 0) {
 			throw new ResponseStatusException(
 					HttpStatus.CONFLICT,
 					"지급할 금액이 없습니다."
 			);
 		}
 
-		long amount = receipt.getBillAmount();
+		long amount = review.getApprovedAmount();
 		Payout payout = payoutRepository.create(receiptId, amount);
 		ledgerRepository.create(
 				"PAYOUT",
@@ -77,7 +88,7 @@ public class PayoutServiceImpl implements PayoutService {
 		int updated = receiptRepository.updateStatus(
 				receiptId,
 				managerId,
-				ReceiptStatus.APPROVED,
+				ReceiptStatus.REVIEW_START,
 				ReceiptStatus.PAYMENT_COMPLETED
 		);
 		if (updated != 1) {

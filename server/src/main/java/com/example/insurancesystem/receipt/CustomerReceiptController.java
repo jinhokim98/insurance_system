@@ -1,5 +1,7 @@
 package com.example.insurancesystem.receipt;
 
+import com.example.insurancesystem.review.ClaimReview;
+import com.example.insurancesystem.review.ReviewService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -9,18 +11,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/customers/{customerId}/receipts")
 public class CustomerReceiptController {
-	private final ReceiptService receiptService;
+	private final ReviewService reviewService;
 
-	public CustomerReceiptController(ReceiptService receiptService) {
-		this.receiptService = receiptService;
+	public CustomerReceiptController(ReviewService reviewService) {
+		this.reviewService = reviewService;
 	}
 
 	@GetMapping("/{receiptId}/review-result")
-	public ResponseEntity<Receipt> getReviewResult(
+	public ResponseEntity<ClaimReview> getReviewResult(
 			@PathVariable("customerId") long customerId,
 			@PathVariable("receiptId") long receiptId
 	) {
-		return receiptService.findReviewResult(customerId, receiptId)
+		return reviewService.findByCustomer(customerId, receiptId)
 				.map(ResponseEntity::ok)
 				.orElseGet(() -> ResponseEntity.notFound().build());
 	}

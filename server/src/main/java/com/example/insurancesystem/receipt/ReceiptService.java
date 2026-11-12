@@ -19,11 +19,6 @@ public interface ReceiptService {
 
 	List<Receipt> findReviewTargets(long managerId);
 
-	Optional<Receipt> findReviewResult(long customerId, long receiptId);
-
 	void startReview(long receiptId, long managerId);
 
-	void approveReceipt(long receiptId, long managerId);
-
-	void rejectReceipt(long receiptId, long managerId);
 }

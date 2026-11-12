@@ -41,21 +41,4 @@ public class ManagerReceiptController {
 		return ResponseEntity.noContent().build();
 	}
 
-	@PostMapping("/{receiptId}/approve")
-	public ResponseEntity<Void> approve(
-			@PathVariable("managerId") long managerId,
-			@PathVariable("receiptId") long receiptId
-	) {
-		receiptService.approveReceipt(receiptId, managerId);
-		return ResponseEntity.noContent().build();
-	}
-
-	@PostMapping("/{receiptId}/reject")
-	public ResponseEntity<Void> reject(
-			@PathVariable("managerId") long managerId,
-			@PathVariable("receiptId") long receiptId
-	) {
-		receiptService.rejectReceipt(receiptId, managerId);
-		return ResponseEntity.noContent().build();
-	}
 }
