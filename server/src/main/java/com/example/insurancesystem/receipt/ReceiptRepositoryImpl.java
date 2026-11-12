@@ -44,6 +44,33 @@ public class ReceiptRepositoryImpl implements ReceiptRepository {
 	}
 
 	@Override
+	public List<Receipt> findByManagerId(long managerId) {
+		String sql = """
+				SELECT id, contract_id, manager_id, crash_time, crash_place,
+				       crash_detail, bill_amount, receipt_status
+				FROM receipt
+				WHERE manager_id = ?
+				ORDER BY id DESC
+				""";
+
+		return jdbcTemplate.query(sql, this::mapToObject, managerId);
+	}
+
+	@Override
+	public List<Receipt> findByManagerIdAndStatus(long managerId, ReceiptStatus receiptStatus) {
+		String sql = """
+				SELECT id, contract_id, manager_id, crash_time, crash_place,
+				       crash_detail, bill_amount, receipt_status
+				FROM receipt
+				WHERE manager_id = ?
+				  AND receipt_status = ?
+				ORDER BY id DESC
+				""";
+
+		return jdbcTemplate.query(sql, this::mapToObject, managerId, receiptStatus.name());
+	}
+
+	@Override
 	public List<Receipt> findByContractId(long contractId) {
 		String sql = """
 				SELECT id, contract_id, manager_id, crash_time, crash_place, crash_detail, bill_amount, receipt_status

@@ -8,6 +8,10 @@ public interface ReceiptRepository {
 
 	List<Receipt> findByCustomerId(long customerId);
 
+	List<Receipt> findByManagerId(long managerId);
+
+	List<Receipt> findByManagerIdAndStatus(long managerId, ReceiptStatus receiptStatus);
+
 	List<Receipt> findByContractId(long contractId);
 
 	Optional<Receipt> findById(long id);

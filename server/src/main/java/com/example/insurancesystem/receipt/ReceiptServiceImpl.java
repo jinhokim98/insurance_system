@@ -103,6 +103,29 @@ public class ReceiptServiceImpl implements ReceiptService {
 		}
 		return receiptRepository.findByCustomerId(customerId);
 	}
+
+	@Override
+	public List<Receipt> findByManagerId(long managerId) {
+		validateManagerId(managerId);
+		validateManager(managerId);
+		return receiptRepository.findByManagerId(managerId);
+	}
+
+	@Override
+	public List<Receipt> findReviewTargets(long managerId) {
+		validateManagerId(managerId);
+		validateManager(managerId);
+		return receiptRepository.findByManagerIdAndStatus(managerId, ReceiptStatus.REVIEW_START);
+	}
+
+	private void validateManagerId(long managerId) {
+		if (managerId <= 0) {
+			throw new ResponseStatusException(
+					HttpStatus.BAD_REQUEST,
+					"담당자 ID가 유효하지 않습니다."
+			);
+		}
+	}
 	
 	private Manager validateManager(Long managerId) {
 		return managerRepository
