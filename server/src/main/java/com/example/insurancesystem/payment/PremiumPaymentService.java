@@ -3,6 +3,7 @@ package com.example.insurancesystem.payment;
 import com.example.insurancesystem.contract.ContractStatus;
 import com.example.insurancesystem.contract.InsuranceContract;
 import com.example.insurancesystem.contract.InsuranceContractRepository;
+import com.example.insurancesystem.ledger.LedgerRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,10 +15,16 @@ import java.util.Optional;
 public class PremiumPaymentService {
     private final PremiumPaymentRepository premiumPaymentRepository;
     private final InsuranceContractRepository insuranceContractRepository;
+    private final LedgerRepository ledgerRepository;
 
-    public PremiumPaymentService(PremiumPaymentRepository premiumPaymentRepository, InsuranceContractRepository insuranceContractRepository) {
+    public PremiumPaymentService(
+            PremiumPaymentRepository premiumPaymentRepository,
+            InsuranceContractRepository insuranceContractRepository,
+            LedgerRepository ledgerRepository
+    ) {
         this.premiumPaymentRepository = premiumPaymentRepository;
         this.insuranceContractRepository = insuranceContractRepository;
+        this.ledgerRepository = ledgerRepository;
     }
 
     @Transactional
@@ -50,7 +57,19 @@ public class PremiumPaymentService {
             );
         }
 
-        premiumPaymentRepository.save(contractId, contract.getPremium(), "MOCK");
+        PremiumPayment payment = premiumPaymentRepository.save(
+                contractId,
+                contract.getPremium(),
+                "MOCK"
+        );
+
+        ledgerRepository.create(
+                "PREMIUM_PAYMENT",
+                payment.getId(),
+                "CASH",
+                "PREMIUM_REVENUE",
+                payment.getAmount()
+        );
 
         int updated = insuranceContractRepository.activate(contractId);
 
