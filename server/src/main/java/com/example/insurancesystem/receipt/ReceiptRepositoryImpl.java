@@ -102,6 +102,25 @@ public class ReceiptRepositoryImpl implements ReceiptRepository {
 	}
 
 	@Override
+	public int updateStatus(long receiptId, long managerId, ReceiptStatus currentStatus, ReceiptStatus nextStatus) {
+		String sql = """
+				UPDATE receipt
+				SET receipt_status = ?
+				WHERE id = ?
+				  AND manager_id = ?
+				  AND receipt_status = ?
+				""";
+
+		return jdbcTemplate.update(
+				sql,
+				nextStatus.name(),
+				receiptId,
+				managerId,
+				currentStatus.name()
+		);
+	}
+
+	@Override
 	public Optional<Receipt> findByIdAndManagerId(long receiptId, long managerId) {
 		String sql = """
 				SELECT id, contract_id, manager_id, crash_time, crash_place,
@@ -179,7 +198,7 @@ public class ReceiptRepositoryImpl implements ReceiptRepository {
 	public int assignReceipt(long receiptId, long managerId) {
 		String sql = """
 				UPDATE receipt
-			            SET manager_id = ?
+				           SET manager_id = ?
 				            WHERE id = ? AND manager_id IS NULL AND receipt_status = 'RECEIVED'
 				""";
 

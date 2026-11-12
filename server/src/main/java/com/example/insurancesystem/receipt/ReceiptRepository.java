@@ -16,6 +16,8 @@ public interface ReceiptRepository {
 
 	int startReview(long receiptId, long managerId);
 
+	int updateStatus(long receiptId, long managerId, ReceiptStatus currentStatus, ReceiptStatus nextStatus);
+
 	Optional<Receipt> findByIdAndManagerId(long receiptId, long managerId);
 
 	Optional<Receipt> findById(long id);

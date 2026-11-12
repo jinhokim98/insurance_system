@@ -189,13 +189,46 @@ public class ReceiptServiceImpl implements ReceiptService {
 	}
 
 	@Override
+	@Transactional
 	public void acceptReceipt(long receiptId, long managerId) {
-		throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "심사 승인은 아직 구현하지 않았습니다.");
+		completeReview(receiptId, managerId, ReceiptStatus.APPROVED);
 	}
 
 	@Override
+	@Transactional
 	public void deniedReceipt(long receiptId, long managerId) {
-		throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "심사 거절은 아직 구현하지 않았습니다.");
+		completeReview(receiptId, managerId, ReceiptStatus.REJECTED);
+	}
+
+	private void completeReview(long receiptId, long managerId, ReceiptStatus nextStatus) {
+		validateManagerId(managerId);
+		validateManager(managerId);
+		validateReceipt(receiptId);
+
+		Receipt receipt = receiptRepository.findByIdAndManagerId(receiptId, managerId)
+				.orElseThrow(() -> new ResponseStatusException(
+						HttpStatus.FORBIDDEN,
+						"해당 담당자에게 배정된 접수가 아닙니다."
+				));
+
+		if (receipt.getReceiptStatus() != ReceiptStatus.REVIEW_START) {
+			throw new ResponseStatusException(
+					HttpStatus.CONFLICT,
+					"심사 중인 접수만 승인 또는 거절할 수 있습니다."
+			);
+		}
+
+		if (receiptRepository.updateStatus(
+				receiptId,
+				managerId,
+				ReceiptStatus.REVIEW_START,
+				nextStatus
+		) != 1) {
+			throw new ResponseStatusException(
+					HttpStatus.CONFLICT,
+					"다른 요청이 심사 상태를 변경했습니다."
+			);
+		}
 	}
 
 
