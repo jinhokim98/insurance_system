@@ -133,6 +133,22 @@ public class ReceiptRepositoryImpl implements ReceiptRepository {
 	}
 
 	@Override
+	public Optional<Receipt> findByIdAndCustomerId(long receiptId, long customerId) {
+		String sql = """
+				SELECT r.id, r.contract_id, r.manager_id, r.crash_time,
+				       r.crash_place, r.crash_detail, r.bill_amount, r.receipt_status
+				FROM receipt r
+				JOIN insurance_contract c ON c.id = r.contract_id
+				WHERE r.id = ?
+				  AND c.customer_id = ?
+				""";
+
+		return jdbcTemplate.query(sql, this::mapToObject, receiptId, customerId)
+				.stream()
+				.findFirst();
+	}
+
+	@Override
 	public Optional<Receipt> findById(long id) {
 		String sql = """
 				SELECT id, contract_id, manager_id, crash_time, crash_place, crash_detail, bill_amount, receipt_status

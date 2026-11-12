@@ -20,6 +20,8 @@ public interface ReceiptRepository {
 
 	Optional<Receipt> findByIdAndManagerId(long receiptId, long managerId);
 
+	Optional<Receipt> findByIdAndCustomerId(long receiptId, long customerId);
+
 	Optional<Receipt> findById(long id);
 
 	Receipt createReceipt(ReceiptRequest request);

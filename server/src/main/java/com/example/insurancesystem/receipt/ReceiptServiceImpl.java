@@ -119,6 +119,31 @@ public class ReceiptServiceImpl implements ReceiptService {
 	}
 
 	@Override
+	public Optional<Receipt> findReviewResult(long customerId, long receiptId) {
+		if (customerId <= 0 || receiptId <= 0) {
+			throw new ResponseStatusException(
+					HttpStatus.BAD_REQUEST,
+					"고객 ID와 접수 ID가 유효하지 않습니다."
+			);
+		}
+
+		Optional<Receipt> receipt = receiptRepository.findByIdAndCustomerId(receiptId, customerId);
+		if (receipt.isEmpty()) {
+			return Optional.empty();
+		}
+
+		ReceiptStatus status = receipt.get().getReceiptStatus();
+		if (status != ReceiptStatus.APPROVED && status != ReceiptStatus.REJECTED) {
+			throw new ResponseStatusException(
+					HttpStatus.CONFLICT,
+					"아직 심사가 완료되지 않은 접수입니다."
+			);
+		}
+
+		return receipt;
+	}
+
+	@Override
 	@Transactional
 	public void startReview(long receiptId, long managerId) {
 		validateManagerId(managerId);
