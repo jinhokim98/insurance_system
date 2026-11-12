@@ -46,7 +46,7 @@ public class ManagerReceiptController {
 			@PathVariable("managerId") long managerId,
 			@PathVariable("receiptId") long receiptId
 	) {
-		receiptService.acceptReceipt(receiptId, managerId);
+		receiptService.approveReceipt(receiptId, managerId);
 		return ResponseEntity.noContent().build();
 	}
 
@@ -55,7 +55,7 @@ public class ManagerReceiptController {
 			@PathVariable("managerId") long managerId,
 			@PathVariable("receiptId") long receiptId
 	) {
-		receiptService.deniedReceipt(receiptId, managerId);
+		receiptService.rejectReceipt(receiptId, managerId);
 		return ResponseEntity.noContent().build();
 	}
 }

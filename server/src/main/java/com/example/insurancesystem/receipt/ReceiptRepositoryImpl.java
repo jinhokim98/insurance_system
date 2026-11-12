@@ -201,17 +201,17 @@ public class ReceiptRepositoryImpl implements ReceiptRepository {
 	}
 
 	@Override
-	public List<Receipt> findByReceiptStatus(ReceiptStatus receiptStatus) {
+	public List<Receipt> findByStatus(ReceiptStatus status) {
 		String sql = """
 				SELECT id, contract_id, manager_id, crash_time, crash_place, crash_detail, bill_amount, receipt_status
 				FROM receipt WHERE receipt_status = ? ORDER BY id DESC
 				""";
 
-		return jdbcTemplate.query(sql, this::mapToObject, receiptStatus.name());
+		return jdbcTemplate.query(sql, this::mapToObject, status.name());
 	}
 
 	@Override
-	public int assignReceipt(long receiptId, long managerId) {
+	public int assignManager(long receiptId, long managerId) {
 		String sql = """
 				UPDATE receipt
 				           SET manager_id = ?

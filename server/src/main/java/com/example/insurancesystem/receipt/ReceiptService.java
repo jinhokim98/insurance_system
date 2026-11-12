@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ReceiptService {
-	List<Receipt> findByReceiptStatus(ReceiptStatus receiptStatus);
+	List<Receipt> findByStatus(ReceiptStatus status);
 
 	Receipt createReceipt(ReceiptRequest request);
 
@@ -23,7 +23,7 @@ public interface ReceiptService {
 
 	void startReview(long receiptId, long managerId);
 
-	void acceptReceipt(long receiptId, long managerId);
+	void approveReceipt(long receiptId, long managerId);
 
-	void deniedReceipt(long receiptId, long managerId);
+	void rejectReceipt(long receiptId, long managerId);
 }

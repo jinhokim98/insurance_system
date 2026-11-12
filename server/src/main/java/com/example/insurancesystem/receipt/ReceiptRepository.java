@@ -4,7 +4,7 @@ import java.util.Optional;
 import java.util.List;
 
 public interface ReceiptRepository {
-	int assignReceipt(long receiptId, long managerId);
+	int assignManager(long receiptId, long managerId);
 
 	List<Receipt> findByCustomerId(long customerId);
 
@@ -30,5 +30,5 @@ public interface ReceiptRepository {
 
 	int deleteReceipt(long id);
 
-	List<Receipt> findByReceiptStatus(ReceiptStatus receiptStatus);
+	List<Receipt> findByStatus(ReceiptStatus status);
 }

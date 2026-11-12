@@ -46,7 +46,7 @@ public class ReceiptController {
 	public ResponseEntity<List<Receipt>> getReceiptsByReceiptStatus(
 			@RequestParam("receiptStatus") ReceiptStatus receiptStatus
 	) {
-		return ResponseEntity.ok(receiptService.findByReceiptStatus(receiptStatus));
+		return ResponseEntity.ok(receiptService.findByStatus(receiptStatus));
 	}
 
 	@PostMapping("/{receiptId}/assign-receipt")

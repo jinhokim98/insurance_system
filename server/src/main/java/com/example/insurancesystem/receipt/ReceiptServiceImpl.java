@@ -29,11 +29,11 @@ public class ReceiptServiceImpl implements ReceiptService {
 	}
 
 	@Override
-	public List<Receipt> findByReceiptStatus(ReceiptStatus receiptStatus) {
-		if (receiptStatus == null) {
+	public List<Receipt> findByStatus(ReceiptStatus status) {
+		if (status == null) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "접수 상태를 선택해 주세요.");
 		}
-		return receiptRepository.findByReceiptStatus(receiptStatus);
+		return receiptRepository.findByStatus(status);
 	}
 
 	@Override
@@ -208,20 +208,20 @@ public class ReceiptServiceImpl implements ReceiptService {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, exception.getMessage());
 		}
 
-		if (receiptRepository.assignReceipt(receipt.getId(), receipt.getManagerId()) != 1) {
+		if (receiptRepository.assignManager(receipt.getId(), receipt.getManagerId()) != 1) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "다른 요청이 접수 상태 또는 담당자를 변경했습니다.");
 		}
 	}
 
 	@Override
 	@Transactional
-	public void acceptReceipt(long receiptId, long managerId) {
+	public void approveReceipt(long receiptId, long managerId) {
 		completeReview(receiptId, managerId, ReceiptStatus.APPROVED);
 	}
 
 	@Override
 	@Transactional
-	public void deniedReceipt(long receiptId, long managerId) {
+	public void rejectReceipt(long receiptId, long managerId) {
 		completeReview(receiptId, managerId, ReceiptStatus.REJECTED);
 	}
 
