@@ -1,3 +1,4 @@
+import ManagerPage from './pages/ManagerPage'
 import { getReceipt } from './api/receipts'
 import ReceiptListPage from './pages/ReceiptListPage'
 import ReceiptDetailPage from './pages/ReceiptDetailPage'
@@ -15,6 +16,7 @@ import ProductDetailPage from './pages/ProductDetailPage'
 import ProductErrorPage from './pages/ProductErrorPage'
 
 export const router = createBrowserRouter([
+  { path: "/manager", Component: ManagerPage },
   {
     path: '/',
     Component: ProductLayout,

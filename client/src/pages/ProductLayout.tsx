@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useNavigation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useNavigation, useNavigate, useLocation } from 'react-router-dom'
 import { getCustomers, type Customer } from '../api/customers'
 import styles from './Products.module.css'
 
@@ -7,6 +7,8 @@ export interface CustomerSelection { customerId: number; customerName: string; s
 
 export default function ProductLayout() {
   const navigation = useNavigation()
+  const navigate = useNavigate()
+  const location = useLocation()
   const [customerId, setCustomerId] = useState(() => {
     try {
       const saved = Number(localStorage.getItem('selectedCustomerId'))
@@ -32,17 +34,20 @@ export default function ProductLayout() {
     setCustomerId(id)
     try { localStorage.setItem('selectedCustomerId', String(id)) } catch { /* Selection still works without storage. */ }
     setOpen(false)
+    if (/^\/receipts\/\d+$/.test(location.pathname)) navigate("/receipts")
   }
 
   return (
     <div className={styles.app}>
+      <a href="#main-content" className={styles.skipLink}>본문 바로가기</a>
+      <div className={styles.utility}><span>일상을 지키는 든든한 선택</span><Link to="/manager">담당자 업무시스템 ↗</Link></div>
       <header className={styles.header}>
-        <Link to="/products" className={styles.brand}>보험 상품 안내</Link>
+        <Link to="/products" className={styles.brand}><span className={styles.brandMark}>H</span> 한결보험</Link>
         <div className={styles.headerActions}>
           <nav aria-label="주 메뉴" className={styles.nav}>
-            <NavLink to="/products">상품 목록</NavLink>
-            <NavLink to="/contracts">내 계약</NavLink>
-            <NavLink to="/receipts">내 접수</NavLink>
+            <NavLink to="/products">보험상품</NavLink>
+            <NavLink to="/contracts">계약조회·납입</NavLink>
+            <NavLink to="/receipts">보상서비스</NavLink>
           </nav>
           <div className={styles.profile} onKeyDown={event => { if (event.key === 'Escape') setOpen(false) }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false) }}>
             <button type="button" className={styles.profileButton} aria-expanded={open} aria-controls="profile-panel" onClick={() => setOpen(!open)}>프로필 · {customerName} ▾</button>
@@ -56,10 +61,11 @@ export default function ProductLayout() {
           </div>
         </div>
       </header>
-      <main className={styles.main} aria-busy={loading}>
+      <main id="main-content" className={styles.main} aria-busy={loading}>
         {loading && <p role="status" className={styles.loading}>불러오는 중입니다…</p>}
         <Outlet context={{ customerId, customerName, selectCustomer } satisfies CustomerSelection} />
       </main>
+      <footer className={styles.footer}><strong>한결보험</strong><p>보험상품 안내 · 계약 관리 · 사고 접수 및 보상</p><small>보험 업무 흐름을 구현한 학습용 프로젝트입니다. 실제 보험 가입 및 지급은 이루어지지 않습니다.</small></footer>
     </div>
   )
 }

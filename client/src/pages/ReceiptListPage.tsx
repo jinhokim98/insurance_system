@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import {
   getReceipts,
+  receiptStatusLabels,
   receiptAmount,
   receiptTime,
   type Receipt,
@@ -54,6 +55,7 @@ function CustomerReceipts({ customerId }: { customerId: number }) {
       <ul className={styles.grid}>
         {receipts.map((receipt) => (
           <li key={receipt.id} className={styles.card}>
+            <span className={styles.badge} data-status={receipt.receiptStatus}>{receiptStatusLabels[receipt.receiptStatus] ?? "상태 확인 필요"}</span>
             <h2>
               <Link to={`/receipts/${receipt.id}`}>접수 #{receipt.id}</Link>
             </h2>
