@@ -49,11 +49,14 @@ public class ApprovalLineServiceImpl implements ApprovalLineService {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "매니저 ID가 유효하지 않습니다.");
 		}
 
-		managerRepository.findById(managerId)
+		Manager manager = managerRepository.findById(managerId)
 				.orElseThrow(() -> new ResponseStatusException(
 						HttpStatus.NOT_FOUND,
 						"매니저를 찾을 수 없습니다."
 				));
+		if (!manager.getTitle().canApprove(ApprovalType.PAYOUT)) {
+			return List.of();
+		}
 
 		return approvalLineRepository.findByManagerIdAndStatus(
 				managerId,

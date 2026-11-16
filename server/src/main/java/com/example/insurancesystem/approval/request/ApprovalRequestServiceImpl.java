@@ -141,8 +141,22 @@ public class ApprovalRequestServiceImpl implements ApprovalRequestService {
 	}
 
 	@Override
-	public ApprovalRequestDetail getApprovalRequestDetail(long approvalRequestId) {
+	public ApprovalRequestDetail getApprovalRequestDetail(long managerId, long approvalRequestId) {
+		if (managerId <= 0 || approvalRequestId <= 0) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "ID가 유효하지 않습니다.");
+		}
+
+		Manager manager = managerRepository.findById(managerId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "매니저를 찾을 수 없습니다."));
 		ApprovalRequest approvalRequest = getApprovalRequest(approvalRequestId);
+		List<ApprovalLine> approvalLines = approvalLineRepository.findByApprovalRequestId(approvalRequestId);
+		boolean assignedToManager = approvalLines.stream().anyMatch(line -> line.getManagerId() == managerId);
+		boolean requestedByManager = approvalRequest.getRequestedByManagerId() == managerId;
+		boolean auditor = manager.getTitle() == ManagerTitle.COMPLIANCE_AUDITOR;
+		if (!manager.getTitle().canRead(ApprovalType.PAYOUT)
+				|| (!assignedToManager && !requestedByManager && !auditor)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "결재 문서를 조회할 권한이 없습니다.");
+		}
 
 		Receipt receipt = receiptRepository.findById(approvalRequest.getReceiptId())
 				.orElseThrow(() -> new ResponseStatusException(
@@ -155,9 +169,6 @@ public class ApprovalRequestServiceImpl implements ApprovalRequestService {
 						HttpStatus.NOT_FOUND,
 						"심사 결과를 찾을 수 없습니다."
 				));
-
-		List<ApprovalLine> approvalLines = approvalLineRepository
-				.findByApprovalRequestId(approvalRequestId);
 
 		return new ApprovalRequestDetail(
 				approvalRequest,
@@ -178,6 +189,10 @@ public class ApprovalRequestServiceImpl implements ApprovalRequestService {
 						HttpStatus.NOT_FOUND,
 						"매니저를 찾을 수 없습니다."
 				));
+		Manager manager = managerRepository.findById(managerId).orElseThrow();
+		if (!manager.getTitle().canApprove(ApprovalType.PAYOUT)) {
+			return List.of();
+		}
 
 		return approvalRequestRepository.findByRequestedByManagerId(managerId);
 	}

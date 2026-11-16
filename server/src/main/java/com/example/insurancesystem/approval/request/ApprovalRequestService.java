@@ -10,7 +10,7 @@ public interface ApprovalRequestService {
 
 	ApprovalRequest getApprovalRequest(long approvalRequestId);
 
-	ApprovalRequestDetail getApprovalRequestDetail(long approvalRequestId);
+	ApprovalRequestDetail getApprovalRequestDetail(long managerId, long approvalRequestId);
 
 	List<ApprovalRequest> findByManagerId(long managerId);
 }
