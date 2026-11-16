@@ -1,4 +1,4 @@
-package com.example.insurancesystem.approval;
+package com.example.insurancesystem.approval.policy;
 
 public interface ApprovalPolicy {
 

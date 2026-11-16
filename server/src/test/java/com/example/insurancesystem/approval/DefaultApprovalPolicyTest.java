@@ -1,4 +1,4 @@
-package com.example.insurancesystem.approval;
+package com.example.insurancesystem.approval.policy;
 
 import com.example.insurancesystem.manager.ManagerTitle;
 import org.junit.jupiter.api.DisplayName;

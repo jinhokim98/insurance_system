@@ -1,5 +1,8 @@
-package com.example.insurancesystem.approval;
+package com.example.insurancesystem.approval.request;
 
+import com.example.insurancesystem.approval.line.ApprovalLineRepository;
+import com.example.insurancesystem.approval.policy.ApprovalPolicy;
+import com.example.insurancesystem.approval.policy.ApprovalRequirement;
 import com.example.insurancesystem.manager.Manager;
 import com.example.insurancesystem.manager.ManagerRepository;
 import com.example.insurancesystem.manager.ManagerTitle;

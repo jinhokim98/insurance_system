@@ -1,4 +1,4 @@
-package com.example.insurancesystem.approval;
+package com.example.insurancesystem.approval.line;
 
 public enum ApprovalLineStatus {
     PENDING,

@@ -1,4 +1,4 @@
-package com.example.insurancesystem.approval;
+package com.example.insurancesystem.approval.line;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

@@ -1,6 +1,6 @@
 package com.example.insurancesystem.manager;
 
-import com.example.insurancesystem.approval.ApprovalType;
+import com.example.insurancesystem.approval.request.ApprovalType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

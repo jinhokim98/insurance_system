@@ -1,4 +1,4 @@
-package com.example.insurancesystem.approval;
+package com.example.insurancesystem.approval.request;
 
 import java.util.List;
 import java.util.Optional;
