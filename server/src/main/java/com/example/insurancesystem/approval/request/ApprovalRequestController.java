@@ -1,0 +1,44 @@
+package com.example.insurancesystem.approval.request;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api")
+public class ApprovalRequestController {
+	private final ApprovalRequestService approvalRequestService;
+
+	public ApprovalRequestController(ApprovalRequestService approvalRequestService) {
+		this.approvalRequestService = approvalRequestService;
+	}
+
+	@PostMapping("/managers/{managerId}/receipts/{receiptId}/approval-requests")
+	public ResponseEntity<ApprovalRequest> createPayoutApproval(
+			@PathVariable long managerId,
+			@PathVariable long receiptId
+	) {
+		return ResponseEntity.ok(
+				approvalRequestService.createPayoutApproval(receiptId, managerId)
+		);
+	}
+
+	@GetMapping("/approval-requests/{approvalRequestId}")
+	public ResponseEntity<ApprovalRequest> getApprovalRequest(
+			@PathVariable long approvalRequestId
+	) {
+		return ResponseEntity.ok(approvalRequestService.getApprovalRequest(approvalRequestId));
+	}
+
+	@GetMapping("/managers/{managerId}/approval-requests")
+	public ResponseEntity<List<ApprovalRequest>> findByManagerId(
+			@PathVariable long managerId
+	) {
+		return ResponseEntity.ok(approvalRequestService.findByManagerId(managerId));
+	}
+}

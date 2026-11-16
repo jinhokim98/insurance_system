@@ -43,6 +43,24 @@ public class ApprovalLineServiceImpl implements ApprovalLineService {
 		return process(approvalLineId, managerId, ApprovalLineStatus.REJECTED, comment);
 	}
 
+	@Override
+	public List<ApprovalLine> findPendingByManagerId(long managerId) {
+		if (managerId <= 0) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "매니저 ID가 유효하지 않습니다.");
+		}
+
+		managerRepository.findById(managerId)
+				.orElseThrow(() -> new ResponseStatusException(
+						HttpStatus.NOT_FOUND,
+						"매니저를 찾을 수 없습니다."
+				));
+
+		return approvalLineRepository.findByManagerIdAndStatus(
+				managerId,
+				ApprovalLineStatus.PENDING
+		);
+	}
+
 	private ApprovalLine process(
 			long approvalLineId,
 			long managerId,

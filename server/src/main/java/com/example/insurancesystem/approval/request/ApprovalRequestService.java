@@ -10,5 +10,5 @@ public interface ApprovalRequestService {
 
 	ApprovalRequest getApprovalRequest(long approvalRequestId);
 
-	List<ApprovalRequest> findByMangerId(long managerId);
+	List<ApprovalRequest> findByManagerId(long managerId);
 }

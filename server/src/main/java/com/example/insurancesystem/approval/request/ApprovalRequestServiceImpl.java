@@ -128,11 +128,29 @@ public class ApprovalRequestServiceImpl implements ApprovalRequestService {
 
 	@Override
 	public ApprovalRequest getApprovalRequest(long approvalRequestId) {
-		return null;
+		if (approvalRequestId <= 0) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "결재 요청 ID가 유효하지 않습니다.");
+		}
+
+		return approvalRequestRepository.findById(approvalRequestId)
+				.orElseThrow(() -> new ResponseStatusException(
+						HttpStatus.NOT_FOUND,
+						"결재 요청을 찾을 수 없습니다."
+				));
 	}
 
 	@Override
-	public List<ApprovalRequest> findByMangerId(long managerId) {
-		return List.of();
+	public List<ApprovalRequest> findByManagerId(long managerId) {
+		if (managerId <= 0) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "매니저 ID가 유효하지 않습니다.");
+		}
+
+		managerRepository.findById(managerId)
+				.orElseThrow(() -> new ResponseStatusException(
+						HttpStatus.NOT_FOUND,
+						"매니저를 찾을 수 없습니다."
+				));
+
+		return approvalRequestRepository.findByRequestedByManagerId(managerId);
 	}
 }
