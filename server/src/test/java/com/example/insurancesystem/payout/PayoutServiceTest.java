@@ -2,6 +2,12 @@ package com.example.insurancesystem.payout;
 
 import com.example.insurancesystem.ledger.LedgerEntry;
 import com.example.insurancesystem.ledger.LedgerRepository;
+import com.example.insurancesystem.approval.policy.ApprovalPolicy;
+import com.example.insurancesystem.approval.request.ApprovalRequest;
+import com.example.insurancesystem.approval.request.ApprovalRequestRepository;
+import com.example.insurancesystem.approval.request.ApprovalRequestStatus;
+import com.example.insurancesystem.approval.request.ApprovalType;
+import com.example.insurancesystem.approval.policy.ApprovalRequirement;
 import com.example.insurancesystem.manager.Manager;
 import com.example.insurancesystem.manager.ManagerRepository;
 import com.example.insurancesystem.receipt.Receipt;
@@ -18,6 +24,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,6 +42,8 @@ class PayoutServiceTest {
 	@Mock ReviewRepository reviewRepository;
 	@Mock ReceiptRepository receiptRepository;
 	@Mock ManagerRepository managerRepository;
+	@Mock ApprovalRequestRepository approvalRequestRepository;
+	@Mock ApprovalPolicy approvalPolicy;
 
 	private PayoutService service;
 	private Receipt receipt;
@@ -44,7 +53,8 @@ class PayoutServiceTest {
 	void setUp() {
 		service = new PayoutServiceImpl(
 				payoutRepository, ledgerRepository, reviewRepository,
-				receiptRepository, managerRepository
+				receiptRepository, managerRepository,
+				approvalRequestRepository, approvalPolicy
 		);
 		receipt = new Receipt(
 				10L, 20L, 7L,
@@ -68,6 +78,8 @@ class PayoutServiceTest {
 		when(managerRepository.findById(7L)).thenReturn(Optional.of(new Manager(7L, "보상팀")));
 		when(receiptRepository.findByIdAndManagerId(10L, 7L)).thenReturn(Optional.of(receipt));
 		when(reviewRepository.findByReceiptId(10L)).thenReturn(Optional.of(review));
+		when(approvalPolicy.determine(800_000L))
+				.thenReturn(new ApprovalRequirement(false, List.of()));
 		when(payoutRepository.findByReceiptId(10L)).thenReturn(Optional.empty());
 		when(payoutRepository.create(10L, 800_000L)).thenReturn(payout);
 		when(ledgerRepository.create(
@@ -144,12 +156,66 @@ class PayoutServiceTest {
 		when(managerRepository.findById(7L)).thenReturn(Optional.of(new Manager(7L, "보상팀")));
 		when(receiptRepository.findByIdAndManagerId(10L, 7L)).thenReturn(Optional.of(receipt));
 		when(reviewRepository.findByReceiptId(10L)).thenReturn(Optional.of(review));
+		when(approvalPolicy.determine(800_000L))
+				.thenReturn(new ApprovalRequirement(false, List.of()));
 		when(payoutRepository.findByReceiptId(10L)).thenReturn(Optional.empty());
 		when(receiptRepository.updateStatus(10L, 7L, ReceiptStatus.APPROVED, ReceiptStatus.PAYMENT_COMPLETED)).thenReturn(0);
 		assertThatThrownBy(() -> service.payout(10L, 7L))
 				.isInstanceOf(ResponseStatusException.class).extracting("statusCode.value").isEqualTo(409);
 		verify(payoutRepository, never()).create(10L, 800_000L);
 		verifyNoInteractions(ledgerRepository);
+	}
+
+	@Test
+	@DisplayName("결재가 필요한 금액인데 결재 요청이 없으면 지급할 수 없다")
+	void rejectsPayoutWithoutApprovalRequest() {
+		// given
+		ClaimReview highAmountReview = new ClaimReview(
+				30L, 10L, 7L, ReviewDecision.APPROVED,
+				2_000_000L, "승인", LocalDateTime.now()
+		);
+		when(managerRepository.findById(7L)).thenReturn(Optional.of(new Manager(7L, "보상팀")));
+		when(receiptRepository.findByIdAndManagerId(10L, 7L)).thenReturn(Optional.of(receipt));
+		when(reviewRepository.findByReceiptId(10L)).thenReturn(Optional.of(highAmountReview));
+		when(payoutRepository.findByReceiptId(10L)).thenReturn(Optional.empty());
+		when(approvalPolicy.determine(2_000_000L))
+				.thenReturn(new ApprovalRequirement(true, List.of()));
+		when(approvalRequestRepository.findByReceiptIdAndType(10L, ApprovalType.PAYOUT))
+				.thenReturn(Optional.empty());
+
+		// when then
+		assertThatThrownBy(() -> service.payout(10L, 7L))
+				.isInstanceOf(ResponseStatusException.class)
+				.extracting("statusCode.value").isEqualTo(409);
+		verify(payoutRepository, never()).create(10L, 2_000_000L);
+	}
+
+	@Test
+	@DisplayName("결재가 완료되지 않은 고액 지급은 처리할 수 없다")
+	void rejectsPayoutWhenApprovalIsNotCompleted() {
+		// given
+		ClaimReview highAmountReview = new ClaimReview(
+				30L, 10L, 7L, ReviewDecision.APPROVED,
+				2_000_000L, "승인", LocalDateTime.now()
+		);
+		ApprovalRequest pendingRequest = new ApprovalRequest(
+				60L, 10L, 7L, ApprovalType.PAYOUT, 2_000_000L,
+				ApprovalRequestStatus.PENDING, LocalDateTime.now(), null
+		);
+		when(managerRepository.findById(7L)).thenReturn(Optional.of(new Manager(7L, "보상팀")));
+		when(receiptRepository.findByIdAndManagerId(10L, 7L)).thenReturn(Optional.of(receipt));
+		when(reviewRepository.findByReceiptId(10L)).thenReturn(Optional.of(highAmountReview));
+		when(payoutRepository.findByReceiptId(10L)).thenReturn(Optional.empty());
+		when(approvalPolicy.determine(2_000_000L))
+				.thenReturn(new ApprovalRequirement(true, List.of()));
+		when(approvalRequestRepository.findByReceiptIdAndType(10L, ApprovalType.PAYOUT))
+				.thenReturn(Optional.of(pendingRequest));
+
+		// when then
+		assertThatThrownBy(() -> service.payout(10L, 7L))
+				.isInstanceOf(ResponseStatusException.class)
+				.extracting("statusCode.value").isEqualTo(409);
+		verify(payoutRepository, never()).create(10L, 2_000_000L);
 	}
 
 }
