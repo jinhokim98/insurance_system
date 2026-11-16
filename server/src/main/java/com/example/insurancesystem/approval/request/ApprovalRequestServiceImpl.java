@@ -1,6 +1,7 @@
 package com.example.insurancesystem.approval.request;
 
 import com.example.insurancesystem.approval.line.ApprovalLineRepository;
+import com.example.insurancesystem.approval.line.ApprovalLine;
 import com.example.insurancesystem.approval.policy.ApprovalPolicy;
 import com.example.insurancesystem.approval.policy.ApprovalRequirement;
 import com.example.insurancesystem.manager.Manager;
@@ -137,6 +138,33 @@ public class ApprovalRequestServiceImpl implements ApprovalRequestService {
 						HttpStatus.NOT_FOUND,
 						"결재 요청을 찾을 수 없습니다."
 				));
+	}
+
+	@Override
+	public ApprovalRequestDetail getApprovalRequestDetail(long approvalRequestId) {
+		ApprovalRequest approvalRequest = getApprovalRequest(approvalRequestId);
+
+		Receipt receipt = receiptRepository.findById(approvalRequest.getReceiptId())
+				.orElseThrow(() -> new ResponseStatusException(
+						HttpStatus.NOT_FOUND,
+						"접수 정보를 찾을 수 없습니다."
+				));
+
+		ClaimReview review = reviewRepository.findByReceiptId(approvalRequest.getReceiptId())
+				.orElseThrow(() -> new ResponseStatusException(
+						HttpStatus.NOT_FOUND,
+						"심사 결과를 찾을 수 없습니다."
+				));
+
+		List<ApprovalLine> approvalLines = approvalLineRepository
+				.findByApprovalRequestId(approvalRequestId);
+
+		return new ApprovalRequestDetail(
+				approvalRequest,
+				receipt,
+				review,
+				approvalLines
+		);
 	}
 
 	@Override

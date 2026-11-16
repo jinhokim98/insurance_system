@@ -29,10 +29,10 @@ public class ApprovalRequestController {
 	}
 
 	@GetMapping("/approval-requests/{approvalRequestId}")
-	public ResponseEntity<ApprovalRequest> getApprovalRequest(
+	public ResponseEntity<ApprovalRequestDetail> getApprovalRequest(
 			@PathVariable long approvalRequestId
 	) {
-		return ResponseEntity.ok(approvalRequestService.getApprovalRequest(approvalRequestId));
+		return ResponseEntity.ok(approvalRequestService.getApprovalRequestDetail(approvalRequestId));
 	}
 
 	@GetMapping("/managers/{managerId}/approval-requests")
