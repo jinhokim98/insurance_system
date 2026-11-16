@@ -23,6 +23,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -50,7 +52,7 @@ class PayoutServiceTest {
 				"서울시",
 				"접촉 사고",
 				1_000_000L,
-				ReceiptStatus.REVIEW_START
+				ReceiptStatus.APPROVED
 		);
 		review = new ClaimReview(
 				30L, 10L, 7L, ReviewDecision.APPROVED,
@@ -74,7 +76,7 @@ class PayoutServiceTest {
 				50L, "PAYOUT", 40L, "INSURANCE_EXPENSE", "CASH", 800_000L, LocalDateTime.now()
 		));
 		when(receiptRepository.updateStatus(
-				10L, 7L, ReceiptStatus.REVIEW_START, ReceiptStatus.PAYMENT_COMPLETED
+				10L, 7L, ReceiptStatus.APPROVED, ReceiptStatus.PAYMENT_COMPLETED
 		)).thenReturn(1);
 
 		// when
@@ -87,7 +89,7 @@ class PayoutServiceTest {
 				"PAYOUT", 40L, "INSURANCE_EXPENSE", "CASH", 800_000L
 		);
 		verify(receiptRepository).updateStatus(
-				10L, 7L, ReceiptStatus.REVIEW_START, ReceiptStatus.PAYMENT_COMPLETED
+				10L, 7L, ReceiptStatus.APPROVED, ReceiptStatus.PAYMENT_COMPLETED
 		);
 	}
 
@@ -137,4 +139,17 @@ class PayoutServiceTest {
 				.isInstanceOf(ResponseStatusException.class)
 				.extracting("statusCode.value").isEqualTo(409);
 	}
+	@Test
+	void doesNotWritePayoutOrLedgerWhenStatusChangedConcurrently() {
+		when(managerRepository.findById(7L)).thenReturn(Optional.of(new Manager(7L, "보상팀")));
+		when(receiptRepository.findByIdAndManagerId(10L, 7L)).thenReturn(Optional.of(receipt));
+		when(reviewRepository.findByReceiptId(10L)).thenReturn(Optional.of(review));
+		when(payoutRepository.findByReceiptId(10L)).thenReturn(Optional.empty());
+		when(receiptRepository.updateStatus(10L, 7L, ReceiptStatus.APPROVED, ReceiptStatus.PAYMENT_COMPLETED)).thenReturn(0);
+		assertThatThrownBy(() -> service.payout(10L, 7L))
+				.isInstanceOf(ResponseStatusException.class).extracting("statusCode.value").isEqualTo(409);
+		verify(payoutRepository, never()).create(10L, 800_000L);
+		verifyNoInteractions(ledgerRepository);
+	}
+
 }

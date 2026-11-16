@@ -17,7 +17,9 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.springframework.web.server.ResponseStatusException;
@@ -60,6 +62,8 @@ class ReviewServiceTest {
 		when(reviewRepository.create(10L, 7L, ReviewDecision.APPROVED, 800_000L, "보장 범위 내 승인"))
 				.thenReturn(review);
 
+		when(receiptRepository.updateStatus(10L, 7L, ReceiptStatus.REVIEW_START, ReceiptStatus.APPROVED)).thenReturn(1);
+
 		// when
 		service.approve(10L, 7L, 800_000L, "보장 범위 내 승인");
 
@@ -82,6 +86,8 @@ class ReviewServiceTest {
 		when(reviewRepository.findByReceiptId(10L)).thenReturn(Optional.empty());
 		when(reviewRepository.create(10L, 7L, ReviewDecision.REJECTED, null, "보장 대상이 아님"))
 				.thenReturn(review);
+
+		when(receiptRepository.updateStatus(10L, 7L, ReceiptStatus.REVIEW_START, ReceiptStatus.REJECTED)).thenReturn(1);
 
 		// when
 		service.reject(10L, 7L, "보장 대상이 아님");
@@ -197,4 +203,15 @@ class ReviewServiceTest {
 				.isInstanceOf(ResponseStatusException.class)
 				.extracting("statusCode.value").isEqualTo(409);
 	}
+	@Test
+	void doesNotCreateReviewWhenStatusChangedConcurrently() {
+		when(managerRepository.findById(7L)).thenReturn(Optional.of(manager));
+		when(receiptRepository.findByIdAndManagerId(10L, 7L)).thenReturn(Optional.of(receipt));
+		when(reviewRepository.findByReceiptId(10L)).thenReturn(Optional.empty());
+		when(receiptRepository.updateStatus(10L, 7L, ReceiptStatus.REVIEW_START, ReceiptStatus.APPROVED)).thenReturn(0);
+		assertThatThrownBy(() -> service.approve(10L, 7L, 800_000L, "승인"))
+				.isInstanceOf(ResponseStatusException.class).extracting("statusCode.value").isEqualTo(409);
+		verify(reviewRepository, never()).create(anyLong(), anyLong(), any(), any(), any());
+	}
+
 }

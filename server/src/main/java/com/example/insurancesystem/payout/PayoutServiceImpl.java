@@ -10,6 +10,7 @@ import com.example.insurancesystem.review.ReviewDecision;
 import com.example.insurancesystem.review.ReviewRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -35,6 +36,7 @@ public class PayoutServiceImpl implements PayoutService {
 	}
 
 	@Override
+	@Transactional
 	public Payout payout(long receiptId, long managerId) {
 		if (receiptId <= 0 || managerId <= 0) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "ID가 유효하지 않습니다.");
@@ -75,6 +77,19 @@ public class PayoutServiceImpl implements PayoutService {
 			);
 		}
 
+		int updated = receiptRepository.updateStatus(
+				receiptId,
+				managerId,
+				ReceiptStatus.APPROVED,
+				ReceiptStatus.PAYMENT_COMPLETED
+		);
+		if (updated != 1) {
+			throw new ResponseStatusException(
+					HttpStatus.CONFLICT,
+					"지급 처리 중 접수 상태가 변경되었습니다."
+			);
+		}
+
 		long amount = review.getApprovedAmount();
 		Payout payout = payoutRepository.create(receiptId, amount);
 		ledgerRepository.create(
@@ -84,19 +99,6 @@ public class PayoutServiceImpl implements PayoutService {
 				"CASH",
 				amount
 		);
-
-		int updated = receiptRepository.updateStatus(
-				receiptId,
-				managerId,
-				ReceiptStatus.REVIEW_START,
-				ReceiptStatus.PAYMENT_COMPLETED
-		);
-		if (updated != 1) {
-			throw new ResponseStatusException(
-					HttpStatus.CONFLICT,
-					"지급 처리 중 접수 상태가 변경되었습니다."
-			);
-		}
 
 		return payout;
 	}

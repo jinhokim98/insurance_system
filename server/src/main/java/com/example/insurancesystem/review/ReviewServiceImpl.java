@@ -6,6 +6,7 @@ import com.example.insurancesystem.receipt.ReceiptRepository;
 import com.example.insurancesystem.receipt.ReceiptStatus;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
@@ -24,11 +25,13 @@ public class ReviewServiceImpl implements ReviewService {
 	}
 
 	@Override
+	@Transactional
 	public void approve(long receiptId, long managerId, long approvedAmount, String reason) {
 		completeReview(receiptId, managerId, ReviewDecision.APPROVED, approvedAmount, reason);
 	}
 
 	@Override
+	@Transactional
 	public void reject(long receiptId, long managerId, String reason) {
 		completeReview(receiptId, managerId, ReviewDecision.REJECTED, null, reason);
 	}
@@ -68,6 +71,11 @@ public class ReviewServiceImpl implements ReviewService {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "승인 금액은 청구 금액을 초과할 수 없습니다.");
 		}
 
+		ReceiptStatus nextStatus = decision == ReviewDecision.APPROVED
+				? ReceiptStatus.APPROVED : ReceiptStatus.REJECTED;
+		if (receiptRepository.updateStatus(receiptId, managerId, ReceiptStatus.REVIEW_START, nextStatus) != 1) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "심사 처리 중 접수 상태가 변경되었습니다.");
+		}
 		reviewRepository.create(receiptId, managerId, decision, approvedAmount, reason);
 	}
 }
