@@ -1,0 +1,135 @@
+package com.example.insurancesystem.approval;
+
+import com.example.insurancesystem.manager.Manager;
+import com.example.insurancesystem.manager.ManagerRepository;
+import com.example.insurancesystem.manager.ManagerTitle;
+import com.example.insurancesystem.receipt.Receipt;
+import com.example.insurancesystem.receipt.ReceiptRepository;
+import com.example.insurancesystem.review.ClaimReview;
+import com.example.insurancesystem.review.ReviewDecision;
+import com.example.insurancesystem.review.ReviewRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+
+@Service
+public class ApprovalRequestServiceImpl implements ApprovalRequestService {
+
+	private final ManagerRepository managerRepository;
+	private final ReceiptRepository receiptRepository;
+	private final ReviewRepository reviewRepository;
+	private final ApprovalRequestRepository approvalRequestRepository;
+	private final ApprovalLineRepository approvalLineRepository;
+	private final ApprovalPolicy approvalPolicy;
+
+	public ApprovalRequestServiceImpl(
+			ManagerRepository managerRepository,
+			ReceiptRepository receiptRepository,
+			ReviewRepository reviewRepository,
+			ApprovalRequestRepository approvalRequestRepository,
+			ApprovalLineRepository approvalLineRepository,
+			ApprovalPolicy approvalPolicy
+	) {
+		this.managerRepository = managerRepository;
+		this.receiptRepository = receiptRepository;
+		this.reviewRepository = reviewRepository;
+		this.approvalRequestRepository = approvalRequestRepository;
+		this.approvalLineRepository = approvalLineRepository;
+		this.approvalPolicy = approvalPolicy;
+	}
+
+	@Override
+	public ApprovalRequest createPayoutApproval(long receiptId, long managerId) {
+		if (receiptId <= 0 || managerId <= 0) {
+			throw new ResponseStatusException(
+					HttpStatus.BAD_REQUEST,
+					"ID가 유효하지 않습니다."
+			);
+		}
+
+		Manager manager = managerRepository.findById(managerId)
+				.orElseThrow(() -> new ResponseStatusException(
+						HttpStatus.NOT_FOUND,
+						"매니저를 찾을 수 없습니다."
+				));
+
+		Receipt receipt = receiptRepository.findByIdAndManagerId(receiptId, managerId)
+				.orElseThrow(() -> new ResponseStatusException(
+						HttpStatus.NOT_FOUND,
+						"담당자에게 배정된 접수를 찾을 수 없습니다."
+				));
+
+		ClaimReview claimReview = reviewRepository.findByReceiptId(receiptId)
+				.orElseThrow(() -> new ResponseStatusException(
+						HttpStatus.NOT_FOUND,
+						"심사 결과를 찾을 수 없습니다."
+				));
+
+		if (claimReview.getDecision() != ReviewDecision.APPROVED) {
+			throw new ResponseStatusException(
+					HttpStatus.BAD_REQUEST,
+					"승인된 심사만 결재를 요청할 수 있습니다."
+			);
+		}
+
+		Long approvedAmount = claimReview.getApprovedAmount();
+		if (approvedAmount == null || approvedAmount <= 0) {
+			throw new ResponseStatusException(
+					HttpStatus.BAD_REQUEST,
+					"승인 금액이 유효하지 않습니다."
+			);
+		}
+
+		ApprovalType approvalType = ApprovalType.PAYOUT;
+		if (approvalRequestRepository.findByReceiptIdAndType(receiptId, approvalType).isPresent()) {
+			throw new ResponseStatusException(
+					HttpStatus.CONFLICT,
+					"이미 결재 요청이 존재합니다."
+			);
+		}
+
+		ApprovalRequirement requirement = approvalPolicy.determine(approvedAmount);
+		if (!requirement.required()) {
+			throw new ResponseStatusException(
+					HttpStatus.BAD_REQUEST,
+					"결재가 필요하지 않은 지급 건입니다."
+			);
+		}
+
+		ApprovalRequest approvalRequest = approvalRequestRepository.create(
+				receiptId,
+				manager.getId(),
+				approvalType,
+				approvedAmount
+		);
+
+		int stepOrder = 1;
+		for (ManagerTitle title : requirement.requiredTitles()) {
+			Manager approver = managerRepository.findByTitle(title)
+					.orElseThrow(() -> new ResponseStatusException(
+							HttpStatus.CONFLICT,
+							"결재자를 찾을 수 없습니다."
+					));
+
+			approvalLineRepository.create(
+					approvalRequest.getId(),
+					approver.getId(),
+					stepOrder++
+			);
+		}
+
+		return approvalRequest;
+	}
+
+	@Override
+	public ApprovalRequest getApprovalRequest(long approvalRequestId) {
+		return null;
+	}
+
+	@Override
+	public List<ApprovalRequest> findByMangerId(long managerId) {
+		return List.of();
+	}
+}

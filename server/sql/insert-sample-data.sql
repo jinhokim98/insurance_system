@@ -28,12 +28,12 @@ VALUES
 
 -- 3. 보험사 담당자
 INSERT INTO manager
-    (id, department)
+    (id, department, title)
 VALUES
-    (1, '자동차 보상팀'),
-    (2, '자동차 심사팀'),
-    (3, '고객지원팀'),
-    (4, '고액사고 전담팀');
+    (1, '자동차 보상팀', 'CLAIMS_ADJUSTER'),
+    (2, '자동차 심사팀', 'CLAIMS_TEAM_LEADER'),
+    (3, '고객지원팀', 'COMPLIANCE_AUDITOR'),
+    (4, '고액사고 전담팀', 'PAYOUT_AUTHORIZER');
 
 -- 4. 계약
 -- 현재 날짜 기준으로 보장 기간이 유효한 계약과 납부 대기 계약을 함께 만든다.

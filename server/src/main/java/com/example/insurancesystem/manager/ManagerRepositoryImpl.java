@@ -35,6 +35,26 @@ public class ManagerRepositoryImpl implements ManagerRepository {
 	}
 
 	@Override
+	public Optional<Manager> findByTitle(ManagerTitle title) {
+		String sql = """
+				SELECT id, department, title
+				FROM manager
+				WHERE title = ?
+				ORDER BY id
+				LIMIT 1
+				""";
+
+		return jdbcTemplate.query(sql,
+				(rs, rowNum) -> new Manager(
+						rs.getLong("id"),
+						rs.getString("department"),
+						ManagerTitle.valueOf(rs.getString("title"))
+				),
+				title.name()
+		).stream().findFirst();
+	}
+
+	@Override
 	public Manager createManager(String department, ManagerTitle title) {
 		String sql = """
 				INSERT INTO manager(department, title) VALUES(?, ?);

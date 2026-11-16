@@ -1,0 +1,16 @@
+package com.example.insurancesystem.approval;
+
+import java.util.List;
+
+public interface ApprovalLineRepository {
+	ApprovalLine findById(long id);
+
+	ApprovalLine create(long approvalRequestId, long managerId, int stepOrder);
+
+	List<ApprovalLine> findByApprovalRequestId(long approvalRequestId);
+
+	List<ApprovalLine> findByManagerIdAndStatus(
+			long managerId,
+			ApprovalLineStatus status
+	);
+}
