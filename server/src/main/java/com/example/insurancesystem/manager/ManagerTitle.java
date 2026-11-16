@@ -5,6 +5,7 @@ import lombok.Getter;
 
 @Getter
 public enum ManagerTitle {
+	UNASSIGNED("미발령"),
 	CLAIMS_ADJUSTER("보상 담당자"),
 	CLAIMS_TEAM_LEADER("보상팀장"),
 	CLAIMS_MANAGER("보상부서장"),
@@ -18,7 +19,7 @@ public enum ManagerTitle {
 	}
 
 	public boolean canRead(ApprovalType approvalType) {
-		return true;
+		return this != UNASSIGNED;
 	}
 
 	public boolean canApprove(ApprovalType approvalType) {
@@ -27,7 +28,8 @@ public enum ManagerTitle {
 				 CLAIMS_MANAGER,
 				 PAYOUT_AUTHORIZER -> true;
 			case CLAIMS_ADJUSTER,
-				 COMPLIANCE_AUDITOR -> false;
+				 COMPLIANCE_AUDITOR,
+				 UNASSIGNED -> false;
 		};
 	}
 }

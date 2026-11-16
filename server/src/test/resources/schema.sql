@@ -20,6 +20,7 @@ CREATE TABLE insurance_product (
 CREATE TABLE manager (
     id BIGINT NOT NULL AUTO_INCREMENT,
     department TEXT NOT NULL,
+    title VARCHAR(30) NOT NULL,
     PRIMARY KEY (id)
 );
 
