@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import axios from 'axios'
 import { getContract } from '../api/contracts'
 import { getManagerReceipts, getReviewResult, processReceipt, receiptAmount, receiptStatusLabels, receiptTime, type ClaimReview, type Payout, type Receipt, type ReceiptStatus } from '../api/receipts'
 import styles from './Products.module.css'
+import ManagerSidebar from './ManagerSidebar'
+import { useManager } from '../contexts/ManagerContext'
 
 function ReviewPanel({ receipt, managerId, refresh, setWorking }: { receipt: Receipt; managerId: number; refresh: () => Promise<void>; setWorking: (value: boolean) => void }) {
   const [amount, setAmount] = useState('')
@@ -41,7 +42,7 @@ function ReviewPanel({ receipt, managerId, refresh, setWorking }: { receipt: Rec
       setNotice('처리가 완료되었습니다.')
       await refresh()
     } catch (error) {
-      setError(axios.isAxiosError(error) && error.response?.status === 409 ? '다른 요청으로 상태가 변경되었습니다. 목록을 새로고침해 주세요.' : '처리 또는 목록 갱신에 실패했습니다. 새로고침으로 현재 상태를 확인해 주세요.')
+      setError(axios.isAxiosError(error) && error.response?.status === 409 ? (action === 'payout' ? '결재가 필요한 지급 건이거나 결재가 아직 완료되지 않았습니다.' : '다른 요청으로 상태가 변경되었습니다. 목록을 새로고침해 주세요.') : '처리 또는 목록 갱신에 실패했습니다. 새로고침으로 현재 상태를 확인해 주세요.')
     } finally { lock.current = false; setBusy(false); setWorking(false) }
   }
   return <article className={styles.workPanel} aria-busy={busy}>
@@ -91,8 +92,8 @@ function ManagerWorkspace({ managerId, working, setWorking }: { managerId: numbe
   </>
 }
 export default function ManagerPage() {
-  const [managerId, setManagerId] = useState(1)
-  const [draft, setDraft] = useState('1')
+  const { managerId, setManagerId } = useManager()
+  const [draft, setDraft] = useState(String(managerId))
   const [working, setWorking] = useState(false)
-  return <div className={`${styles.app} ${styles.managerApp}`}><aside className={styles.sidebar}><Link className={styles.brand} to="/products"><span className={styles.brandMark}>H</span> 한결보험</Link><p>보상 업무시스템</p><nav aria-label="담당자 메뉴"><a href="#manager-main" aria-current="page">접수·심사 관리</a><Link to="/products">고객 서비스로 이동 ↗</Link></nav><small>담당자에게 배정된 접수만 표시됩니다.</small></aside><div className={styles.managerBody}><header className={styles.managerHeader}><span>보상관리 / 접수·심사 관리</span><form onSubmit={event => { event.preventDefault(); if (!working && Number.isSafeInteger(Number(draft)) && Number(draft) > 0) setManagerId(Number(draft)) }}><label htmlFor="manager-id">담당자 번호</label><input id="manager-id" type="number" min="1" step="1" required disabled={working} value={draft} onChange={event => setDraft(event.target.value)} /><button disabled={working} type="submit">조회</button></form></header><main id="manager-main" className={styles.managerMain}><ManagerWorkspace key={managerId} managerId={managerId} working={working} setWorking={setWorking} /></main></div></div>
+  return <div className={`${styles.app} ${styles.managerApp}`}><ManagerSidebar active="claims" /><div className={styles.managerBody}><header className={styles.managerHeader}><span>보상관리 / 접수·심사 관리</span><form onSubmit={event => { event.preventDefault(); if (!working && Number.isSafeInteger(Number(draft)) && Number(draft) > 0) setManagerId(Number(draft)) }}><label htmlFor="manager-id">담당자 번호</label><input id="manager-id" type="number" min="1" step="1" required disabled={working} value={draft} onChange={event => setDraft(event.target.value)} /><button disabled={working} type="submit">조회</button></form></header><main id="manager-main" className={styles.managerMain}><ManagerWorkspace key={managerId} managerId={managerId} working={working} setWorking={setWorking} /></main></div></div>
 }

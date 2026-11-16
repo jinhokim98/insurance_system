@@ -14,9 +14,12 @@ import ProductLayout from './pages/ProductLayout'
 import ProductListPage from './pages/ProductListPage'
 import ProductDetailPage from './pages/ProductDetailPage'
 import ProductErrorPage from './pages/ProductErrorPage'
+import { ApprovalDetailPage, ApprovalListPage } from './pages/ApprovalPages'
 
 export const router = createBrowserRouter([
   { path: "/manager", Component: ManagerPage },
+  { path: "/manager/approval-lines", Component: ApprovalListPage },
+  { path: "/manager/approval-requests/:approvalRequestId", Component: ApprovalDetailPage },
   {
     path: '/',
     Component: ProductLayout,
