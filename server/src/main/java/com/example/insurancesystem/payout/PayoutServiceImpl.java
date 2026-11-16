@@ -4,6 +4,7 @@ import com.example.insurancesystem.approval.request.ApprovalRequest;
 import com.example.insurancesystem.approval.request.ApprovalRequestRepository;
 import com.example.insurancesystem.approval.request.ApprovalRequestStatus;
 import com.example.insurancesystem.approval.request.ApprovalType;
+import com.example.insurancesystem.approval.policy.ApprovalPolicy;
 import com.example.insurancesystem.manager.ManagerRepository;
 import com.example.insurancesystem.ledger.LedgerRepository;
 import com.example.insurancesystem.receipt.Receipt;
@@ -25,6 +26,7 @@ public class PayoutServiceImpl implements PayoutService {
 	private final ReceiptRepository receiptRepository;
 	private final ManagerRepository managerRepository;
 	private final ApprovalRequestRepository approvalRequestRepository;
+	private final ApprovalPolicy approvalPolicy;
 
 	public PayoutServiceImpl(
 			PayoutRepository payoutRepository,
@@ -32,7 +34,8 @@ public class PayoutServiceImpl implements PayoutService {
 			ReviewRepository reviewRepository,
 			ReceiptRepository receiptRepository,
 			ManagerRepository managerRepository,
-			ApprovalRequestRepository approvalRequestRepository
+			ApprovalRequestRepository approvalRequestRepository,
+			ApprovalPolicy approvalPolicy
 	) {
 		this.payoutRepository = payoutRepository;
 		this.ledgerRepository = ledgerRepository;
@@ -40,6 +43,7 @@ public class PayoutServiceImpl implements PayoutService {
 		this.receiptRepository = receiptRepository;
 		this.managerRepository = managerRepository;
 		this.approvalRequestRepository = approvalRequestRepository;
+		this.approvalPolicy = approvalPolicy;
 	}
 
 	@Override
@@ -84,18 +88,20 @@ public class PayoutServiceImpl implements PayoutService {
 			);
 		}
 
-		ApprovalRequest approvalRequest = approvalRequestRepository
-				.findByReceiptIdAndType(receiptId, ApprovalType.PAYOUT)
-				.orElseThrow(() -> new ResponseStatusException(
-						HttpStatus.CONFLICT,
-						"결재 요청이 없습니다."
-				));
+		if (approvalPolicy.determine(review.getApprovedAmount()).required()) {
+			ApprovalRequest approvalRequest = approvalRequestRepository
+					.findByReceiptIdAndType(receiptId, ApprovalType.PAYOUT)
+					.orElseThrow(() -> new ResponseStatusException(
+							HttpStatus.CONFLICT,
+							"결재 요청이 없습니다."
+					));
 
-		if (approvalRequest.getStatus() != ApprovalRequestStatus.APPROVED) {
-			throw new ResponseStatusException(
-					HttpStatus.CONFLICT,
-					"결재가 완료되지 않았습니다."
-			);
+			if (approvalRequest.getStatus() != ApprovalRequestStatus.APPROVED) {
+				throw new ResponseStatusException(
+						HttpStatus.CONFLICT,
+						"결재가 완료되지 않았습니다."
+				);
+			}
 		}
 
 		int updated = receiptRepository.updateStatus(
