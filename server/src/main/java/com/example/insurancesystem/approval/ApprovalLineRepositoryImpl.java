@@ -100,6 +100,29 @@ public class ApprovalLineRepositoryImpl implements ApprovalLineRepository {
 		return jdbcTemplate.query(sql, this::mapToObject, managerId, status.name());
 	}
 
+	@Override
+	public int updateStatus(
+			long approvalLineId,
+			ApprovalLineStatus currentStatus,
+			ApprovalLineStatus nextStatus,
+			String comment
+	) {
+		String sql = """
+				UPDATE approval_line
+				SET status = ?, comment = ?, processed_at = CURRENT_TIMESTAMP
+				WHERE id = ?
+				  AND status = ?
+				""";
+
+		return jdbcTemplate.update(
+				sql,
+				nextStatus.name(),
+				comment,
+				approvalLineId,
+				currentStatus.name()
+		);
+	}
+
 	private ApprovalLine mapToObject(ResultSet rs, int rowNum) throws SQLException {
 		return new ApprovalLine(
 				rs.getLong("id"),

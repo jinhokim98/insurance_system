@@ -13,4 +13,11 @@ public interface ApprovalLineRepository {
 			long managerId,
 			ApprovalLineStatus status
 	);
+
+	int updateStatus(
+			long approvalLineId,
+			ApprovalLineStatus currentStatus,
+			ApprovalLineStatus nextStatus,
+			String comment
+	);
 }
