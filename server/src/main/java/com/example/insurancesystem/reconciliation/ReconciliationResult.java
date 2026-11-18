@@ -8,6 +8,9 @@ public record ReconciliationResult(
 		List<ReconciliationItem> payoutsWithoutLedger,
 		List<ReconciliationItem> ledgersWithoutPayout,
 		List<ReconciliationItem> duplicatedLedgers,
+		List<ReconciliationItem> payoutsWithAmountMismatch,
+		List<ReconciliationItem> payoutsWithApprovedAmountMismatch,
+		List<ReconciliationItem> overpaidPayouts,
 		List<ReconciliationItem> completedReceiptsWithoutPayout,
 		List<ReconciliationItem> payoutsWithoutCompletedReceipt,
 		List<ReconciliationItem> payoutsBeforeApproval,
@@ -20,6 +23,9 @@ public record ReconciliationResult(
 		return !payoutsWithoutLedger.isEmpty()
 				|| !ledgersWithoutPayout.isEmpty()
 				|| !duplicatedLedgers.isEmpty()
+				|| !payoutsWithAmountMismatch.isEmpty()
+				|| !payoutsWithApprovedAmountMismatch.isEmpty()
+				|| !overpaidPayouts.isEmpty()
 				|| !completedReceiptsWithoutPayout.isEmpty()
 				|| !payoutsWithoutCompletedReceipt.isEmpty()
 				|| !payoutsBeforeApproval.isEmpty()
@@ -33,6 +39,9 @@ public record ReconciliationResult(
 		return payoutsWithoutLedger.size()
 				+ ledgersWithoutPayout.size()
 				+ duplicatedLedgers.size()
+				+ payoutsWithAmountMismatch.size()
+				+ payoutsWithApprovedAmountMismatch.size()
+				+ overpaidPayouts.size()
 				+ completedReceiptsWithoutPayout.size()
 				+ payoutsWithoutCompletedReceipt.size()
 				+ payoutsBeforeApproval.size()

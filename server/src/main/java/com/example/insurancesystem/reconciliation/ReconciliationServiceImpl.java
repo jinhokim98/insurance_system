@@ -39,6 +39,24 @@ public class ReconciliationServiceImpl implements ReconciliationService {
 						endAt
 				);
 
+		List<ReconciliationItem> payoutsWithAmountMismatch =
+				reconciliationRepository.findPayoutsWithAmountMismatch(
+						startAt,
+						endAt
+				);
+
+		List<ReconciliationItem> payoutsWithApprovedAmountMismatch =
+				reconciliationRepository.findPayoutsWithApprovedAmountMismatch(
+						startAt,
+						endAt
+				);
+
+		List<ReconciliationItem> overpaidPayouts =
+				reconciliationRepository.findOverpaidPayouts(
+						startAt,
+						endAt
+				);
+
 		List<ReconciliationItem> completedReceiptsWithoutPayout =
 				reconciliationRepository.findCompletedReceiptsWithoutPayout(
 						startAt,
@@ -86,6 +104,9 @@ public class ReconciliationServiceImpl implements ReconciliationService {
 				payoutsWithoutLedger,
 				ledgersWithoutPayout,
 				duplicatedLedgers,
+				payoutsWithAmountMismatch,
+				payoutsWithApprovedAmountMismatch,
+				overpaidPayouts,
 				completedReceiptsWithoutPayout,
 				payoutsWithoutCompletedReceipt,
 				payoutsBeforeApproval,
