@@ -14,17 +14,12 @@ public interface ReconciliationRepository {
 			LocalDateTime endAt
 	);
 
-	List<ReconciliationItem> findPayoutsWithDuplicatedLedger(
+	List<ReconciliationItem> findPayoutsWithUnbalancedLedger(
 			LocalDateTime startAt,
 			LocalDateTime endAt
 	);
 
 	// 2차: 금액 검증
-	List<ReconciliationItem> findPayoutsWithAmountMismatch(
-			LocalDateTime startAt,
-			LocalDateTime endAt
-	);
-
 	List<ReconciliationItem> findPayoutsWithApprovedAmountMismatch(
 			LocalDateTime startAt,
 			LocalDateTime endAt
@@ -58,11 +53,6 @@ public interface ReconciliationRepository {
 
 	// 4차: 원장 데이터 검증
 	List<ReconciliationItem> findLedgersWithNonPositiveAmount(
-			LocalDateTime startAt,
-			LocalDateTime endAt
-	);
-
-	List<ReconciliationItem> findLedgersWithSameAccounts(
 			LocalDateTime startAt,
 			LocalDateTime endAt
 	);

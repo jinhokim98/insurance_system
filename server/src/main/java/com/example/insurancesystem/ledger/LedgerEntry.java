@@ -11,8 +11,8 @@ public class LedgerEntry {
 	private long id;
 	private String referenceType;
 	private long referenceId;
-	private String debitAccount;
-	private String creditAccount;
+	private String account;
+	private LedgerEntryType entryType;
 	private long amount;
 	private LocalDateTime createdAt;
 }

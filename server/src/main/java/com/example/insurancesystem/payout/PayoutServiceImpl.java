@@ -6,7 +6,7 @@ import com.example.insurancesystem.approval.request.ApprovalRequestStatus;
 import com.example.insurancesystem.approval.request.ApprovalType;
 import com.example.insurancesystem.approval.policy.ApprovalPolicy;
 import com.example.insurancesystem.manager.ManagerRepository;
-import com.example.insurancesystem.ledger.LedgerRepository;
+import com.example.insurancesystem.ledger.LedgerService;
 import com.example.insurancesystem.receipt.Receipt;
 import com.example.insurancesystem.receipt.ReceiptRepository;
 import com.example.insurancesystem.receipt.ReceiptStatus;
@@ -21,7 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class PayoutServiceImpl implements PayoutService {
 	private final PayoutRepository payoutRepository;
-	private final LedgerRepository ledgerRepository;
+	private final LedgerService ledgerService;
 	private final ReviewRepository reviewRepository;
 	private final ReceiptRepository receiptRepository;
 	private final ManagerRepository managerRepository;
@@ -30,7 +30,7 @@ public class PayoutServiceImpl implements PayoutService {
 
 	public PayoutServiceImpl(
 			PayoutRepository payoutRepository,
-			LedgerRepository ledgerRepository,
+			LedgerService ledgerService,
 			ReviewRepository reviewRepository,
 			ReceiptRepository receiptRepository,
 			ManagerRepository managerRepository,
@@ -38,7 +38,7 @@ public class PayoutServiceImpl implements PayoutService {
 			ApprovalPolicy approvalPolicy
 	) {
 		this.payoutRepository = payoutRepository;
-		this.ledgerRepository = ledgerRepository;
+		this.ledgerService = ledgerService;
 		this.reviewRepository = reviewRepository;
 		this.receiptRepository = receiptRepository;
 		this.managerRepository = managerRepository;
@@ -119,10 +119,10 @@ public class PayoutServiceImpl implements PayoutService {
 
 		long amount = review.getApprovedAmount();
 		Payout payout = payoutRepository.create(receiptId, amount);
-		ledgerRepository.create(
+		ledgerService.recordDoubleEntry(
 				"PAYOUT",
 				payout.getId(),
-				"INSURANCE_EXPENSE",
+				"CLAIM_EXPENSE",
 				"CASH",
 				amount
 		);

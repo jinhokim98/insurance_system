@@ -17,12 +17,17 @@ public class LedgerRepositoryImpl implements LedgerRepository {
 	}
 
 	@Override
-	public LedgerEntry create(String referenceType, long referenceId, String debitAccount,
-	                          String creditAccount, long amount) {
+	public LedgerEntry create(
+			String referenceType,
+			long referenceId,
+			String account,
+			LedgerEntryType entryType,
+			long amount
+	) {
 		String sql = """
 				INSERT INTO ledger_entry(
-				    reference_type, reference_id, debit_account,
-				    credit_account, amount, created_at
+				    reference_type, reference_id, account,
+				    entry_type, amount, created_at
 				) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
 				""";
 
@@ -31,8 +36,8 @@ public class LedgerRepositoryImpl implements LedgerRepository {
 			PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
 			statement.setString(1, referenceType);
 			statement.setLong(2, referenceId);
-			statement.setString(3, debitAccount);
-			statement.setString(4, creditAccount);
+			statement.setString(3, account);
+			statement.setString(4, entryType.name());
 			statement.setLong(5, amount);
 			return statement;
 		}, keyHolder);
@@ -43,6 +48,6 @@ public class LedgerRepositoryImpl implements LedgerRepository {
 		}
 
 		return new LedgerEntry(generatedId.longValue(), referenceType, referenceId,
-				debitAccount, creditAccount, amount, LocalDateTime.now());
+				account, entryType, amount, LocalDateTime.now());
 	}
 }

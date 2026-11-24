@@ -88,16 +88,16 @@ public class ReconciliationRepositoryImpl implements ReconciliationRepository {
 	}
 
 	@Override
-	public List<ReconciliationItem> findPayoutsWithDuplicatedLedger(LocalDateTime startAt, LocalDateTime endAt) {
+	public List<ReconciliationItem> findPayoutsWithUnbalancedLedger(LocalDateTime startAt, LocalDateTime endAt) {
 		String sql = """
 				SELECT
-					'DUPLICATED_LEDGER' AS reconciliation_type,
+					'UNBALANCED_PAYOUT_LEDGER' AS reconciliation_type,
 					p.id AS payout_id,
 					p.receipt_id,
 					NULL AS ledger_entry_id,
 					p.id AS reference_id,
 					p.amount AS payout_amount,
-					NULL AS ledger_amount,
+					SUM(CASE WHEN l.entry_type = 'DEBIT' THEN l.amount ELSE 0 END) AS ledger_amount,
 					COUNT(l.id) AS ledger_count
 				FROM payout p
 				LEFT JOIN ledger_entry l
@@ -106,37 +106,8 @@ public class ReconciliationRepositoryImpl implements ReconciliationRepository {
 				WHERE p.paid_at >= ?
 				  AND p.paid_at < ?
 				GROUP BY p.id, p.receipt_id, p.amount
-				HAVING COUNT(l.id) > 1
-				""";
-
-		return jdbcTemplate.query(
-				sql,
-				reconciliationItemRowMapper(),
-				startAt,
-				endAt
-		);
-	}
-
-	// 지급 금액과 원장 금액 불일치
-	@Override
-	public List<ReconciliationItem> findPayoutsWithAmountMismatch(LocalDateTime startAt, LocalDateTime endAt) {
-		String sql = """
-				SELECT
-					'PAYOUT_AMOUNT_MISMATCH' AS reconciliation_type,
-					p.id AS payout_id,
-					p.receipt_id,
-					l.id AS ledger_entry_id,
-					l.reference_id,
-					p.amount AS payout_amount,
-					l.amount AS ledger_amount,
-					NULL AS ledger_count
-				FROM payout p
-				JOIN ledger_entry l
-					ON l.reference_type = 'PAYOUT'
-				   AND l.reference_id = p.id
-				WHERE p.paid_at >= ?
-				  AND p.paid_at < ?
-				  AND p.amount <> l.amount
+				HAVING SUM(CASE WHEN l.entry_type = 'DEBIT' THEN l.amount ELSE 0 END) <> p.amount
+					OR SUM(CASE WHEN l.entry_type = 'CREDIT' THEN l.amount ELSE 0 END) <> p.amount
 				""";
 
 		return jdbcTemplate.query(
@@ -312,27 +283,6 @@ public class ReconciliationRepositoryImpl implements ReconciliationRepository {
 					NULL AS ledger_count
 				FROM ledger_entry l
 				WHERE l.amount <= 0
-				  AND l.created_at >= ?
-				  AND l.created_at < ?
-				""";
-
-		return jdbcTemplate.query(sql, reconciliationItemRowMapper(), startAt, endAt);
-	}
-
-	@Override
-	public List<ReconciliationItem> findLedgersWithSameAccounts(LocalDateTime startAt, LocalDateTime endAt) {
-		String sql = """
-				SELECT
-					'SAME_LEDGER_ACCOUNTS' AS reconciliation_type,
-					NULL AS payout_id,
-					NULL AS receipt_id,
-					l.id AS ledger_entry_id,
-					l.reference_id,
-					NULL AS payout_amount,
-					l.amount AS ledger_amount,
-					NULL AS ledger_count
-				FROM ledger_entry l
-				WHERE l.debit_account = l.credit_account
 				  AND l.created_at >= ?
 				  AND l.created_at < ?
 				""";

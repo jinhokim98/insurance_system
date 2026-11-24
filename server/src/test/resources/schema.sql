@@ -94,10 +94,11 @@ CREATE TABLE ledger_entry (
     id BIGINT NOT NULL AUTO_INCREMENT,
     reference_type VARCHAR(30) NOT NULL,
     reference_id BIGINT NOT NULL,
-    debit_account VARCHAR(50) NOT NULL,
-    credit_account VARCHAR(50) NOT NULL,
+    account VARCHAR(50) NOT NULL,
+    entry_type VARCHAR(10) NOT NULL,
     amount BIGINT NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
+    CHECK (entry_type IN ('DEBIT', 'CREDIT')),
     CHECK (amount > 0)
 );

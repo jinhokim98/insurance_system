@@ -7,8 +7,7 @@ public record ReconciliationResult(
 		LocalDate businessDate,
 		List<ReconciliationItem> payoutsWithoutLedger,
 		List<ReconciliationItem> ledgersWithoutPayout,
-		List<ReconciliationItem> duplicatedLedgers,
-		List<ReconciliationItem> payoutsWithAmountMismatch,
+		List<ReconciliationItem> payoutsWithUnbalancedLedger,
 		List<ReconciliationItem> payoutsWithApprovedAmountMismatch,
 		List<ReconciliationItem> overpaidPayouts,
 		List<ReconciliationItem> completedReceiptsWithoutPayout,
@@ -16,14 +15,12 @@ public record ReconciliationResult(
 		List<ReconciliationItem> payoutsBeforeApproval,
 		List<ReconciliationItem> payoutsForRejectedReceipts,
 		List<ReconciliationItem> ledgersWithNonPositiveAmount,
-		List<ReconciliationItem> ledgersWithSameAccounts,
 		List<ReconciliationItem> ledgersWithInvalidReferenceType
 ) {
 	public boolean hasMismatch() {
 		return !payoutsWithoutLedger.isEmpty()
 				|| !ledgersWithoutPayout.isEmpty()
-				|| !duplicatedLedgers.isEmpty()
-				|| !payoutsWithAmountMismatch.isEmpty()
+				|| !payoutsWithUnbalancedLedger.isEmpty()
 				|| !payoutsWithApprovedAmountMismatch.isEmpty()
 				|| !overpaidPayouts.isEmpty()
 				|| !completedReceiptsWithoutPayout.isEmpty()
@@ -31,15 +28,13 @@ public record ReconciliationResult(
 				|| !payoutsBeforeApproval.isEmpty()
 				|| !payoutsForRejectedReceipts.isEmpty()
 				|| !ledgersWithNonPositiveAmount.isEmpty()
-				|| !ledgersWithSameAccounts.isEmpty()
 				|| !ledgersWithInvalidReferenceType.isEmpty();
 	}
 
 	public int totalMismatchCount() {
 		return payoutsWithoutLedger.size()
 				+ ledgersWithoutPayout.size()
-				+ duplicatedLedgers.size()
-				+ payoutsWithAmountMismatch.size()
+				+ payoutsWithUnbalancedLedger.size()
 				+ payoutsWithApprovedAmountMismatch.size()
 				+ overpaidPayouts.size()
 				+ completedReceiptsWithoutPayout.size()
@@ -47,7 +42,6 @@ public record ReconciliationResult(
 				+ payoutsBeforeApproval.size()
 				+ payoutsForRejectedReceipts.size()
 				+ ledgersWithNonPositiveAmount.size()
-				+ ledgersWithSameAccounts.size()
 				+ ledgersWithInvalidReferenceType.size();
 	}
 }

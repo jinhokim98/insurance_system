@@ -1,10 +1,28 @@
 -- 샘플 데이터 입력용 SQL
 -- 실행 전 주의:
--- 1. 아래 ID가 이미 존재하는 데이터베이스에서는 중복될 수 있다.
--- 2. 비어 있거나 별도 초기화한 개발용 DB에서 실행한다.
--- 3. 외래키 순서에 맞춰 위에서부터 순서대로 실행한다.
+-- 1. 아래 초기화 구문은 보험 시스템 개발 데이터를 모두 삭제한다.
+-- 2. 운영 DB에서는 절대 실행하지 않는다.
+-- 3. 외래키 순서에 맞춰 위에서부터 순서대로 샘플 데이터를 입력한다.
 
 USE insurance_system;
+
+-- 0. 보험 시스템 개발 데이터 초기화
+SET FOREIGN_KEY_CHECKS = 0;
+
+TRUNCATE TABLE approval_line;
+TRUNCATE TABLE approval_request;
+TRUNCATE TABLE daily_closing;
+TRUNCATE TABLE ledger_entry;
+TRUNCATE TABLE payout;
+TRUNCATE TABLE claim_review;
+TRUNCATE TABLE receipt;
+TRUNCATE TABLE premium_ledger;
+TRUNCATE TABLE insurance_contract;
+TRUNCATE TABLE manager;
+TRUNCATE TABLE insurance_product;
+TRUNCATE TABLE customer;
+
+SET FOREIGN_KEY_CHECKS = 1;
 
 -- 1. 고객
 INSERT INTO customer
@@ -101,17 +119,25 @@ VALUES
 -- 9. 사내 원장
 -- 보험료 납부와 보험금 지급을 각각 원장에 기록한다.
 INSERT INTO ledger_entry
-    (id, reference_type, reference_id, debit_account,
-     credit_account, amount, created_at)
+    (id, reference_type, reference_id, account,
+     entry_type, amount, created_at)
 VALUES
-    (1, 'PREMIUM_PAYMENT', 1, 'CASH', 'PREMIUM_REVENUE', 100000, '2026-01-01 09:05:00'),
-    (2, 'PREMIUM_PAYMENT', 2, 'CASH', 'PREMIUM_REVENUE', 240000, '2026-02-10 10:05:00'),
-    (3, 'PREMIUM_PAYMENT', 3, 'CASH', 'PREMIUM_REVENUE', 100000, '2026-03-01 11:05:00'),
-    (4, 'PREMIUM_PAYMENT', 4, 'CASH', 'PREMIUM_REVENUE', 50000, '2026-04-12 13:05:00'),
-    (5, 'PREMIUM_PAYMENT', 5, 'CASH', 'PREMIUM_REVENUE', 450000, '2026-05-20 14:05:00'),
-    (6, 'PREMIUM_PAYMENT', 6, 'CASH', 'PREMIUM_REVENUE', 240000, '2026-06-01 15:05:00'),
-    (7, 'PREMIUM_PAYMENT', 7, 'CASH', 'PREMIUM_REVENUE', 50000, '2026-10-01 09:35:00'),
-    (8, 'PAYOUT', 1, 'CLAIM_EXPENSE', 'CASH', 10000000, '2026-08-08 09:00:00');
+    (1, 'PREMIUM_PAYMENT', 1, 'CASH', 'DEBIT', 100000, '2026-01-01 09:05:00'),
+    (2, 'PREMIUM_PAYMENT', 1, 'PREMIUM_REVENUE', 'CREDIT', 100000, '2026-01-01 09:05:00'),
+    (3, 'PREMIUM_PAYMENT', 2, 'CASH', 'DEBIT', 240000, '2026-02-10 10:05:00'),
+    (4, 'PREMIUM_PAYMENT', 2, 'PREMIUM_REVENUE', 'CREDIT', 240000, '2026-02-10 10:05:00'),
+    (5, 'PREMIUM_PAYMENT', 3, 'CASH', 'DEBIT', 100000, '2026-03-01 11:05:00'),
+    (6, 'PREMIUM_PAYMENT', 3, 'PREMIUM_REVENUE', 'CREDIT', 100000, '2026-03-01 11:05:00'),
+    (7, 'PREMIUM_PAYMENT', 4, 'CASH', 'DEBIT', 50000, '2026-04-12 13:05:00'),
+    (8, 'PREMIUM_PAYMENT', 4, 'PREMIUM_REVENUE', 'CREDIT', 50000, '2026-04-12 13:05:00'),
+    (9, 'PREMIUM_PAYMENT', 5, 'CASH', 'DEBIT', 450000, '2026-05-20 14:05:00'),
+    (10, 'PREMIUM_PAYMENT', 5, 'PREMIUM_REVENUE', 'CREDIT', 450000, '2026-05-20 14:05:00'),
+    (11, 'PREMIUM_PAYMENT', 6, 'CASH', 'DEBIT', 240000, '2026-06-01 15:05:00'),
+    (12, 'PREMIUM_PAYMENT', 6, 'PREMIUM_REVENUE', 'CREDIT', 240000, '2026-06-01 15:05:00'),
+    (13, 'PREMIUM_PAYMENT', 7, 'CASH', 'DEBIT', 50000, '2026-10-01 09:35:00'),
+    (14, 'PREMIUM_PAYMENT', 7, 'PREMIUM_REVENUE', 'CREDIT', 50000, '2026-10-01 09:35:00'),
+    (15, 'PAYOUT', 1, 'CLAIM_EXPENSE', 'DEBIT', 10000000, '2026-08-08 09:00:00'),
+    (16, 'PAYOUT', 1, 'CASH', 'CREDIT', 10000000, '2026-08-08 09:00:00');
 
 -- 확인용 조회
 SELECT receipt_status, COUNT(*) AS receipt_count

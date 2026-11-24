@@ -3,7 +3,7 @@ package com.example.insurancesystem.payment;
 import com.example.insurancesystem.contract.ContractStatus;
 import com.example.insurancesystem.contract.InsuranceContract;
 import com.example.insurancesystem.contract.InsuranceContractRepository;
-import com.example.insurancesystem.ledger.LedgerRepository;
+import com.example.insurancesystem.ledger.LedgerService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,16 +15,16 @@ import java.util.Optional;
 public class PremiumPaymentService {
     private final PremiumPaymentRepository premiumPaymentRepository;
     private final InsuranceContractRepository insuranceContractRepository;
-    private final LedgerRepository ledgerRepository;
+    private final LedgerService ledgerService;
 
     public PremiumPaymentService(
             PremiumPaymentRepository premiumPaymentRepository,
             InsuranceContractRepository insuranceContractRepository,
-            LedgerRepository ledgerRepository
+            LedgerService ledgerService
     ) {
         this.premiumPaymentRepository = premiumPaymentRepository;
         this.insuranceContractRepository = insuranceContractRepository;
-        this.ledgerRepository = ledgerRepository;
+        this.ledgerService = ledgerService;
     }
 
     @Transactional
@@ -63,7 +63,7 @@ public class PremiumPaymentService {
                 "MOCK"
         );
 
-        ledgerRepository.create(
+        ledgerService.recordDoubleEntry(
                 "PREMIUM_PAYMENT",
                 payment.getId(),
                 "CASH",

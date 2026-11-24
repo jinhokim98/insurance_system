@@ -3,8 +3,7 @@ package com.example.insurancesystem.payment;
 import com.example.insurancesystem.contract.ContractStatus;
 import com.example.insurancesystem.contract.InsuranceContract;
 import com.example.insurancesystem.contract.InsuranceContractRepository;
-import com.example.insurancesystem.ledger.LedgerEntry;
-import com.example.insurancesystem.ledger.LedgerRepository;
+import com.example.insurancesystem.ledger.LedgerService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -30,7 +29,7 @@ class PremiumPaymentServiceTest {
 	private InsuranceContractRepository contractRepository;
 
 	@Mock
-	private LedgerRepository ledgerRepository;
+	private LedgerService ledgerService;
 
 	private PremiumPaymentService service;
 	private InsuranceContract contract;
@@ -40,7 +39,7 @@ class PremiumPaymentServiceTest {
 		service = new PremiumPaymentService(
 				premiumPaymentRepository,
 				contractRepository,
-				ledgerRepository
+				ledgerService
 		);
 		contract = new InsuranceContract(
 				10L,
@@ -63,19 +62,12 @@ class PremiumPaymentServiceTest {
 		PremiumPayment payment = new PremiumPayment(
 				20L, 10L, 120_000L, "MOCK", LocalDateTime.now()
 		);
-		LedgerEntry ledgerEntry = new LedgerEntry(
-				30L, "PREMIUM_PAYMENT", 20L,
-				"CASH", "PREMIUM_REVENUE", 120_000L, LocalDateTime.now()
-		);
 		when(contractRepository.findById(10L)).thenReturn(Optional.of(contract));
 		when(premiumPaymentRepository.findByContractId(10L)).thenReturn(
 				Optional.empty(),
 				Optional.of(payment)
 		);
 		when(premiumPaymentRepository.save(10L, 120_000L, "MOCK")).thenReturn(payment);
-		when(ledgerRepository.create(
-				"PREMIUM_PAYMENT", 20L, "CASH", "PREMIUM_REVENUE", 120_000L
-		)).thenReturn(ledgerEntry);
 		when(contractRepository.activate(10L)).thenReturn(1);
 
 		// when
@@ -84,7 +76,7 @@ class PremiumPaymentServiceTest {
 		// then
 		assertThat(result).isSameAs(payment);
 		verify(premiumPaymentRepository).save(10L, 120_000L, "MOCK");
-		verify(ledgerRepository).create(
+		verify(ledgerService).recordDoubleEntry(
 				"PREMIUM_PAYMENT", 20L, "CASH", "PREMIUM_REVENUE", 120_000L
 		);
 		verify(contractRepository).activate(10L);
@@ -154,8 +146,6 @@ class PremiumPaymentServiceTest {
 		when(contractRepository.findById(10L)).thenReturn(Optional.of(contract));
 		when(premiumPaymentRepository.findByContractId(10L)).thenReturn(Optional.empty());
 		when(premiumPaymentRepository.save(10L, 120_000L, "MOCK")).thenReturn(payment);
-		when(ledgerRepository.create("PREMIUM_PAYMENT", 20L, "CASH", "PREMIUM_REVENUE", 120_000L))
-				.thenReturn(null);
 		when(contractRepository.activate(10L)).thenReturn(0);
 
 		// when then

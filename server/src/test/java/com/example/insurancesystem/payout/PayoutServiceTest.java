@@ -1,7 +1,6 @@
 package com.example.insurancesystem.payout;
 
-import com.example.insurancesystem.ledger.LedgerEntry;
-import com.example.insurancesystem.ledger.LedgerRepository;
+import com.example.insurancesystem.ledger.LedgerService;
 import com.example.insurancesystem.approval.policy.ApprovalPolicy;
 import com.example.insurancesystem.approval.request.ApprovalRequest;
 import com.example.insurancesystem.approval.request.ApprovalRequestRepository;
@@ -38,7 +37,7 @@ import org.springframework.web.server.ResponseStatusException;
 @ExtendWith(MockitoExtension.class)
 class PayoutServiceTest {
 	@Mock PayoutRepository payoutRepository;
-	@Mock LedgerRepository ledgerRepository;
+	@Mock LedgerService ledgerService;
 	@Mock ReviewRepository reviewRepository;
 	@Mock ReceiptRepository receiptRepository;
 	@Mock ManagerRepository managerRepository;
@@ -52,7 +51,7 @@ class PayoutServiceTest {
 	@BeforeEach
 	void setUp() {
 		service = new PayoutServiceImpl(
-				payoutRepository, ledgerRepository, reviewRepository,
+				payoutRepository, ledgerService, reviewRepository,
 				receiptRepository, managerRepository,
 				approvalRequestRepository, approvalPolicy
 		);
@@ -82,11 +81,6 @@ class PayoutServiceTest {
 				.thenReturn(new ApprovalRequirement(false, List.of()));
 		when(payoutRepository.findByReceiptId(10L)).thenReturn(Optional.empty());
 		when(payoutRepository.create(10L, 800_000L)).thenReturn(payout);
-		when(ledgerRepository.create(
-				"PAYOUT", 40L, "INSURANCE_EXPENSE", "CASH", 800_000L
-		)).thenReturn(new LedgerEntry(
-				50L, "PAYOUT", 40L, "INSURANCE_EXPENSE", "CASH", 800_000L, LocalDateTime.now()
-		));
 		when(receiptRepository.updateStatus(
 				10L, 7L, ReceiptStatus.APPROVED, ReceiptStatus.PAYMENT_COMPLETED
 		)).thenReturn(1);
@@ -97,8 +91,8 @@ class PayoutServiceTest {
 		// then
 		assertThat(result).isSameAs(payout);
 		verify(payoutRepository).create(10L, 800_000L);
-		verify(ledgerRepository).create(
-				"PAYOUT", 40L, "INSURANCE_EXPENSE", "CASH", 800_000L
+		verify(ledgerService).recordDoubleEntry(
+				"PAYOUT", 40L, "CLAIM_EXPENSE", "CASH", 800_000L
 		);
 		verify(receiptRepository).updateStatus(
 				10L, 7L, ReceiptStatus.APPROVED, ReceiptStatus.PAYMENT_COMPLETED
@@ -163,7 +157,7 @@ class PayoutServiceTest {
 		assertThatThrownBy(() -> service.payout(10L, 7L))
 				.isInstanceOf(ResponseStatusException.class).extracting("statusCode.value").isEqualTo(409);
 		verify(payoutRepository, never()).create(10L, 800_000L);
-		verifyNoInteractions(ledgerRepository);
+		verifyNoInteractions(ledgerService);
 	}
 
 	@Test

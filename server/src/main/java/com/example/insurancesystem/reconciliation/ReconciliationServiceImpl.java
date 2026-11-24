@@ -33,14 +33,8 @@ public class ReconciliationServiceImpl implements ReconciliationService {
 						endAt
 				);
 
-		List<ReconciliationItem> duplicatedLedgers =
-				reconciliationRepository.findPayoutsWithDuplicatedLedger(
-						startAt,
-						endAt
-				);
-
-		List<ReconciliationItem> payoutsWithAmountMismatch =
-				reconciliationRepository.findPayoutsWithAmountMismatch(
+		List<ReconciliationItem> payoutsWithUnbalancedLedger =
+				reconciliationRepository.findPayoutsWithUnbalancedLedger(
 						startAt,
 						endAt
 				);
@@ -87,12 +81,6 @@ public class ReconciliationServiceImpl implements ReconciliationService {
 						endAt
 				);
 
-		List<ReconciliationItem> ledgersWithSameAccounts =
-				reconciliationRepository.findLedgersWithSameAccounts(
-						startAt,
-						endAt
-				);
-
 		List<ReconciliationItem> ledgersWithInvalidReferenceType =
 				reconciliationRepository.findLedgersWithInvalidReferenceType(
 						startAt,
@@ -103,8 +91,7 @@ public class ReconciliationServiceImpl implements ReconciliationService {
 				businessDate,
 				payoutsWithoutLedger,
 				ledgersWithoutPayout,
-				duplicatedLedgers,
-				payoutsWithAmountMismatch,
+				payoutsWithUnbalancedLedger,
 				payoutsWithApprovedAmountMismatch,
 				overpaidPayouts,
 				completedReceiptsWithoutPayout,
@@ -112,7 +99,6 @@ public class ReconciliationServiceImpl implements ReconciliationService {
 				payoutsBeforeApproval,
 				payoutsForRejectedReceipts,
 				ledgersWithNonPositiveAmount,
-				ledgersWithSameAccounts,
 				ledgersWithInvalidReferenceType
 		);
 	}
