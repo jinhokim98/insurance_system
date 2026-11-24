@@ -36,6 +36,6 @@ public class PayoutWithoutTransactionExperimentService {
 		throw new RuntimeException("원장 저장 직전 강제 예외");
 
 		// 이 실험에서는 원장 저장까지 도달하지 않는다.
-		// ledgerRepository.create("PAYOUT", payout.getId(), "INSURANCE_EXPENSE", "CASH", amount);
+		// ledgerRepository.create("PAYOUT", payout.getId(), "CLAIM_EXPENSE", LedgerEntryType.DEBIT, amount);
 	}
 }
