@@ -1,5 +1,7 @@
 package com.example.insurancesystem.receipt;
 
+import com.example.insurancesystem.global.exception.ErrorCode;
+import com.example.insurancesystem.global.exception.InsuranceException;
 import com.example.insurancesystem.manager.Manager;
 import com.example.insurancesystem.manager.ManagerRepository;
 import org.springframework.http.ResponseEntity;
@@ -28,7 +30,9 @@ public class ReceiptController {
 
 	@GetMapping("/{receiptId}")
 	public ResponseEntity<Receipt> getReceipt(@PathVariable("receiptId") long receiptId) {
-		return receiptService.findById(receiptId).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
+		Receipt receipt = receiptService.findById(receiptId)
+				.orElseThrow(() -> new InsuranceException(ErrorCode.RECEIPT_NOT_FOUND));
+		return ResponseEntity.ok(receipt);
 	}
 
 	@GetMapping

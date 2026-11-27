@@ -4,6 +4,7 @@ import com.example.insurancesystem.approval.request.ApprovalRequest;
 import com.example.insurancesystem.approval.request.ApprovalRequestRepository;
 import com.example.insurancesystem.approval.request.ApprovalRequestStatus;
 import com.example.insurancesystem.approval.request.ApprovalType;
+import com.example.insurancesystem.global.exception.InsuranceException;
 import com.example.insurancesystem.manager.Manager;
 import com.example.insurancesystem.manager.ManagerRepository;
 import com.example.insurancesystem.manager.ManagerTitle;
@@ -13,7 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockitoAnnotations;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -82,7 +82,7 @@ class ApprovalLineServiceTest {
 				"승인합니다.", LocalDateTime.now()
 		);
 		when(managerRepository.findById(2L)).thenReturn(Optional.of(approver));
-		when(approvalLineRepository.findById(20L)).thenReturn(pendingLine, approvedLine);
+		when(approvalLineRepository.findById(20L)).thenReturn(Optional.of(pendingLine), Optional.of(approvedLine));
 		when(approvalRequestRepository.findById(10L)).thenReturn(Optional.of(request));
 		when(approvalLineRepository.findByApprovalRequestId(10L))
 				.thenReturn(List.of(pendingLine), List.of(approvedLine));
@@ -115,7 +115,7 @@ class ApprovalLineServiceTest {
 				"증빙 자료가 부족합니다.", LocalDateTime.now()
 		);
 		when(managerRepository.findById(2L)).thenReturn(Optional.of(approver));
-		when(approvalLineRepository.findById(20L)).thenReturn(pendingLine, rejectedLine);
+		when(approvalLineRepository.findById(20L)).thenReturn(Optional.of(pendingLine), Optional.of(rejectedLine));
 		when(approvalRequestRepository.findById(10L)).thenReturn(Optional.of(request));
 		when(approvalLineRepository.findByApprovalRequestId(10L)).thenReturn(List.of(pendingLine));
 		when(approvalLineRepository.updateStatus(
@@ -140,12 +140,12 @@ class ApprovalLineServiceTest {
 		// given
 		Manager anotherManager = new Manager(3L, "자동차 보상팀", ManagerTitle.CLAIMS_TEAM_LEADER);
 		when(managerRepository.findById(3L)).thenReturn(Optional.of(anotherManager));
-		when(approvalLineRepository.findById(20L)).thenReturn(pendingLine);
+		when(approvalLineRepository.findById(20L)).thenReturn(Optional.of(pendingLine));
 
 		// when & then
 		assertThatThrownBy(() -> service.approve(20L, 3L, "승인"))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(403);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(403);
 		verify(approvalRequestRepository, never()).findById(10L);
 	}
 
@@ -155,12 +155,12 @@ class ApprovalLineServiceTest {
 		// given
 		Manager adjuster = new Manager(2L, "자동차 보상팀", ManagerTitle.CLAIMS_ADJUSTER);
 		when(managerRepository.findById(2L)).thenReturn(Optional.of(adjuster));
-		when(approvalLineRepository.findById(20L)).thenReturn(pendingLine);
+		when(approvalLineRepository.findById(20L)).thenReturn(Optional.of(pendingLine));
 
 		// when & then
 		assertThatThrownBy(() -> service.approve(20L, 2L, "승인"))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(403);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(403);
 		verify(approvalRequestRepository, never()).findById(10L);
 	}
 
@@ -177,15 +177,15 @@ class ApprovalLineServiceTest {
 				ApprovalLineStatus.PENDING, null, null
 		);
 		when(managerRepository.findById(2L)).thenReturn(Optional.of(approver));
-		when(approvalLineRepository.findById(20L)).thenReturn(secondLine);
+		when(approvalLineRepository.findById(20L)).thenReturn(Optional.of(secondLine));
 		when(approvalRequestRepository.findById(10L)).thenReturn(Optional.of(request));
 		when(approvalLineRepository.findByApprovalRequestId(10L))
 				.thenReturn(List.of(previousLine, secondLine));
 
 		// when & then
 		assertThatThrownBy(() -> service.approve(20L, 2L, "승인"))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(409);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(409);
 		verify(approvalLineRepository, never()).updateStatus(
 				20L, ApprovalLineStatus.PENDING, ApprovalLineStatus.APPROVED, "승인"
 		);
@@ -200,7 +200,7 @@ class ApprovalLineServiceTest {
 				ApprovalLineStatus.APPROVED, "기존 승인", LocalDateTime.now()
 		);
 		when(managerRepository.findById(2L)).thenReturn(Optional.of(approver));
-		when(approvalLineRepository.findById(20L)).thenReturn(alreadyApprovedLine);
+		when(approvalLineRepository.findById(20L)).thenReturn(Optional.of(alreadyApprovedLine));
 		when(approvalRequestRepository.findById(10L)).thenReturn(Optional.of(request));
 		when(approvalLineRepository.findByApprovalRequestId(10L))
 				.thenReturn(List.of(alreadyApprovedLine));
@@ -210,8 +210,8 @@ class ApprovalLineServiceTest {
 
 		// when & then
 		assertThatThrownBy(() -> service.approve(20L, 2L, "재승인"))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(409);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(409);
 	}
 
 	@Test
@@ -219,8 +219,8 @@ class ApprovalLineServiceTest {
 	void cannotRejectWithoutComment() {
 		// when & then
 		assertThatThrownBy(() -> service.reject(20L, 2L, " "))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(400);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(400);
 		verify(managerRepository, never()).findById(2L);
 	}
 }

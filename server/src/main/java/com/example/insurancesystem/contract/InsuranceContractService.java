@@ -2,9 +2,10 @@ package com.example.insurancesystem.contract;
 
 import com.example.insurancesystem.customer.Customer;
 import com.example.insurancesystem.customer.CustomerRepository;
+import com.example.insurancesystem.global.exception.ErrorCode;
+import com.example.insurancesystem.global.exception.InsuranceException;
 import com.example.insurancesystem.product.InsuranceProduct;
 import com.example.insurancesystem.product.InsuranceProductRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,7 +13,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class InsuranceContractService {
@@ -33,30 +33,24 @@ public class InsuranceContractService {
 	@Transactional
 	public long createContract(CreateContractRequest request) {
 		if (request.customerId() <= 0 || request.productId() <= 0) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "고객과 상품 ID가 유효하지 않습니다.");
+			throw new InsuranceException(ErrorCode.INVALID_CUSTOMER_AND_PRODUCT_ID);
 		}
 		if (request.vehicleNumber() == null || request.vehicleNumber().isBlank()
 				|| request.vehicleNumber().codePointCount(0, request.vehicleNumber().length()) > 20) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "차량번호는 1~20자로 입력해 주세요.");
+			throw new InsuranceException(ErrorCode.INVALID_VEHICLE_NUMBER);
 		}
 		if (request.coverageStartDate() == null
 				|| !request.coverageStartDate().isAfter(LocalDate.now(ZoneId.of("Asia/Seoul")))) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "보장 시작일은 내일 이후여야 합니다.");
+			throw new InsuranceException(ErrorCode.INVALID_COVERAGE_START_DATE);
 		}
 
 		Customer customer = customerRepository
 				.findById(request.customerId())
-				.orElseThrow(() -> new ResponseStatusException(
-						HttpStatus.NOT_FOUND,
-						"고객을 찾을 수 없습니다."
-				));
+				.orElseThrow(() -> new InsuranceException(ErrorCode.CUSTOMER_NOT_FOUND));
 
 		InsuranceProduct product = productRepository
 				.findById(request.productId())
-				.orElseThrow(() -> new ResponseStatusException(
-						HttpStatus.NOT_FOUND,
-						"상품을 찾을 수 없습니다."
-				));
+				.orElseThrow(() -> new InsuranceException(ErrorCode.PRODUCT_NOT_FOUND));
 
 		// 중복검사
 		LocalDateTime startsAt = request.coverageStartDate().atStartOfDay();
@@ -68,10 +62,7 @@ public class InsuranceContractService {
 		);
 
 		if (overlapping) {
-			throw new ResponseStatusException(
-					HttpStatus.CONFLICT,
-					"해당 차량에 보장 기간이 겹치는 계약이 있습니다."
-			);
+			throw new InsuranceException(ErrorCode.CONTRACT_OVERLAP);
 		}
 
 		NewInsuranceContract contract = new NewInsuranceContract(

@@ -1,15 +1,15 @@
 package com.example.insurancesystem.dailyclosing;
 
 import com.example.insurancesystem.dailyclosing.dto.DailyClosingResult;
+import com.example.insurancesystem.global.exception.ErrorCode;
+import com.example.insurancesystem.global.exception.InsuranceException;
 import com.example.insurancesystem.ledger.AccountSummary;
 import com.example.insurancesystem.ledger.LedgerSummary;
 import com.example.insurancesystem.ledger.LedgerSummaryRepository;
 import com.example.insurancesystem.reconciliation.ReconciliationResult;
 import com.example.insurancesystem.reconciliation.ReconciliationService;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -35,18 +35,12 @@ public class DailyClosingServiceImpl implements DailyClosingService {
 	@Transactional
 	public DailyClosingResult close(LocalDate businessDate) {
 		if (businessDate == null) {
-			throw new ResponseStatusException(
-					HttpStatus.BAD_REQUEST,
-					"업무일은 필수입니다."
-			);
+			throw new InsuranceException(ErrorCode.DAILY_CLOSING_DATE_REQUIRED);
 		}
 
 		// 1. 이미 마감됐는지 조회
 		if (dailyClosingRepository.findByBusinessDate(businessDate).isPresent()) {
-			throw new ResponseStatusException(
-					HttpStatus.CONFLICT,
-					"해당 업무일은 이미 마감되었습니다."
-			);
+			throw new InsuranceException(ErrorCode.DAILY_CLOSING_ALREADY_COMPLETED);
 		}
 
 		LocalDateTime startAt = businessDate.atStartOfDay();
@@ -112,9 +106,6 @@ public class DailyClosingServiceImpl implements DailyClosingService {
 	@Override
 	public DailyClosing getClosing(LocalDate businessDate) {
 		return dailyClosingRepository.findByBusinessDate(businessDate)
-				.orElseThrow(() -> new ResponseStatusException(
-						HttpStatus.NOT_FOUND,
-						"해당 업무일의 마감 결과가 없습니다."
-				));
+				.orElseThrow(() -> new InsuranceException(ErrorCode.DAILY_CLOSING_NOT_FOUND));
 	}
 }

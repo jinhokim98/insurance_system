@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import org.springframework.web.server.ResponseStatusException;
+import com.example.insurancesystem.global.exception.InsuranceException;
 
 @ExtendWith(MockitoExtension.class)
 class ReceiptServiceTest {
@@ -166,8 +166,8 @@ class ReceiptServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.createReceipt(request))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(409);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(409);
 	}
 
 	@Test
@@ -181,8 +181,8 @@ class ReceiptServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.createReceipt(request))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(400);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(400);
 	}
 
 	@Test
@@ -196,8 +196,8 @@ class ReceiptServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.createReceipt(request))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(400);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(400);
 	}
 
 	@Test
@@ -210,8 +210,8 @@ class ReceiptServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.createReceipt(request))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(400);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(400);
 	}
 
 	@Test
@@ -224,8 +224,8 @@ class ReceiptServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.createReceipt(request))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(400);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(400);
 	}
 
 	@Test
@@ -238,8 +238,8 @@ class ReceiptServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.createReceipt(request))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(400);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(400);
 	}
 
 	@Test
@@ -252,7 +252,7 @@ class ReceiptServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.startReview(10L, 8L))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(403);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(403);
 	}
 }

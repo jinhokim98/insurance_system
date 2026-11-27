@@ -1,5 +1,7 @@
 package com.example.insurancesystem.contract;
 
+import com.example.insurancesystem.global.exception.ErrorCode;
+import com.example.insurancesystem.global.exception.InsuranceException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,7 +24,7 @@ public class InsuranceContractController {
             @PathVariable("customerId") long customerId
     ) {
         if (customerId <= 0) {
-            return ResponseEntity.badRequest().build();
+            throw new InsuranceException(ErrorCode.INVALID_CUSTOMER_ID);
         }
         return ResponseEntity.ok(repository.findByCustomerId(customerId));
     }
@@ -30,11 +32,11 @@ public class InsuranceContractController {
     @GetMapping("/contracts/{id}")
     public ResponseEntity<InsuranceContract> getContract(@PathVariable("id") long id) {
         if (id <= 0) {
-            return ResponseEntity.badRequest().build();
+            throw new InsuranceException(ErrorCode.INVALID_CONTRACT_ID);
         }
-        return repository.findById(id)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        InsuranceContract contract = repository.findById(id)
+                .orElseThrow(() -> new InsuranceException(ErrorCode.CONTRACT_NOT_FOUND));
+        return ResponseEntity.ok(contract);
     }
 
     @PostMapping("/contract")

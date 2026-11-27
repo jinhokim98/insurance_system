@@ -32,7 +32,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import org.springframework.web.server.ResponseStatusException;
+import com.example.insurancesystem.global.exception.InsuranceException;
 
 @ExtendWith(MockitoExtension.class)
 class PayoutServiceTest {
@@ -112,8 +112,8 @@ class PayoutServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.payout(10L, 7L))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(409);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(409);
 	}
 
 	@Test
@@ -126,8 +126,8 @@ class PayoutServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.payout(10L, 7L))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(409);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(409);
 	}
 
 	@Test
@@ -142,8 +142,8 @@ class PayoutServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.payout(10L, 7L))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(409);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(409);
 	}
 	@Test
 	void doesNotWritePayoutOrLedgerWhenStatusChangedConcurrently() {
@@ -155,7 +155,7 @@ class PayoutServiceTest {
 		when(payoutRepository.findByReceiptId(10L)).thenReturn(Optional.empty());
 		when(receiptRepository.updateStatus(10L, 7L, ReceiptStatus.APPROVED, ReceiptStatus.PAYMENT_COMPLETED)).thenReturn(0);
 		assertThatThrownBy(() -> service.payout(10L, 7L))
-				.isInstanceOf(ResponseStatusException.class).extracting("statusCode.value").isEqualTo(409);
+				.isInstanceOf(InsuranceException.class).extracting("httpStatus.value").isEqualTo(409);
 		verify(payoutRepository, never()).create(10L, 800_000L);
 		verifyNoInteractions(ledgerService);
 	}
@@ -179,8 +179,8 @@ class PayoutServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.payout(10L, 7L))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(409);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(409);
 		verify(payoutRepository, never()).create(10L, 2_000_000L);
 	}
 
@@ -207,8 +207,8 @@ class PayoutServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.payout(10L, 7L))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(409);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(409);
 		verify(payoutRepository, never()).create(10L, 2_000_000L);
 	}
 

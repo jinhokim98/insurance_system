@@ -1,5 +1,7 @@
 package com.example.insurancesystem.receipt;
 
+import com.example.insurancesystem.global.exception.ErrorCode;
+import com.example.insurancesystem.global.exception.InsuranceException;
 import com.example.insurancesystem.review.ClaimReview;
 import com.example.insurancesystem.review.ReviewService;
 import org.springframework.http.ResponseEntity;
@@ -22,8 +24,8 @@ public class CustomerReceiptController {
 			@PathVariable("customerId") long customerId,
 			@PathVariable("receiptId") long receiptId
 	) {
-		return reviewService.findByCustomer(customerId, receiptId)
-				.map(ResponseEntity::ok)
-				.orElseGet(() -> ResponseEntity.notFound().build());
+		ClaimReview review = reviewService.findByCustomer(customerId, receiptId)
+				.orElseThrow(() -> new InsuranceException(ErrorCode.CLAIM_REVIEW_NOT_FOUND));
+		return ResponseEntity.ok(review);
 	}
 }

@@ -22,7 +22,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import org.springframework.web.server.ResponseStatusException;
+import com.example.insurancesystem.global.exception.InsuranceException;
 
 @ExtendWith(MockitoExtension.class)
 class ReviewServiceTest {
@@ -124,8 +124,8 @@ class ReviewServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.approve(10L, 7L, 800_000L, "승인"))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(404);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(404);
 	}
 
 	@Test
@@ -137,8 +137,8 @@ class ReviewServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.approve(10L, 7L, 800_000L, "승인"))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(403);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(403);
 	}
 
 	@Test
@@ -154,8 +154,8 @@ class ReviewServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.approve(10L, 7L, 800_000L, "승인"))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(409);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(409);
 	}
 
 	@Test
@@ -168,8 +168,8 @@ class ReviewServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.approve(10L, 7L, 1_000_001L, "승인"))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(400);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(400);
 	}
 
 	@Test
@@ -182,8 +182,8 @@ class ReviewServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.reject(10L, 7L, " "))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(400);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(400);
 	}
 
 	@Test
@@ -200,8 +200,8 @@ class ReviewServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.approve(10L, 7L, 800_000L, "재승인"))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(409);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(409);
 	}
 	@Test
 	void doesNotCreateReviewWhenStatusChangedConcurrently() {
@@ -210,7 +210,7 @@ class ReviewServiceTest {
 		when(reviewRepository.findByReceiptId(10L)).thenReturn(Optional.empty());
 		when(receiptRepository.updateStatus(10L, 7L, ReceiptStatus.REVIEW_START, ReceiptStatus.APPROVED)).thenReturn(0);
 		assertThatThrownBy(() -> service.approve(10L, 7L, 800_000L, "승인"))
-				.isInstanceOf(ResponseStatusException.class).extracting("statusCode.value").isEqualTo(409);
+				.isInstanceOf(InsuranceException.class).extracting("httpStatus.value").isEqualTo(409);
 		verify(reviewRepository, never()).create(anyLong(), anyLong(), any(), any(), any());
 	}
 

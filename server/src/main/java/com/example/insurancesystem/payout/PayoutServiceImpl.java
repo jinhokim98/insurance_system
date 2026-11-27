@@ -5,6 +5,8 @@ import com.example.insurancesystem.approval.request.ApprovalRequestRepository;
 import com.example.insurancesystem.approval.request.ApprovalRequestStatus;
 import com.example.insurancesystem.approval.request.ApprovalType;
 import com.example.insurancesystem.approval.policy.ApprovalPolicy;
+import com.example.insurancesystem.global.exception.ErrorCode;
+import com.example.insurancesystem.global.exception.InsuranceException;
 import com.example.insurancesystem.manager.ManagerRepository;
 import com.example.insurancesystem.ledger.LedgerService;
 import com.example.insurancesystem.receipt.Receipt;
@@ -13,10 +15,8 @@ import com.example.insurancesystem.receipt.ReceiptStatus;
 import com.example.insurancesystem.review.ClaimReview;
 import com.example.insurancesystem.review.ReviewDecision;
 import com.example.insurancesystem.review.ReviewRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class PayoutServiceImpl implements PayoutService {
@@ -50,57 +50,36 @@ public class PayoutServiceImpl implements PayoutService {
 	@Transactional
 	public Payout payout(long receiptId, long managerId) {
 		if (receiptId <= 0 || managerId <= 0) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "ID가 유효하지 않습니다.");
+			throw new InsuranceException(ErrorCode.INVALID_REQUEST_ID);
 		}
 
 		managerRepository.findById(managerId)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "매니저가 없습니다."));
+				.orElseThrow(() -> new InsuranceException(ErrorCode.MANAGER_NOT_FOUND));
 
 		Receipt receipt = receiptRepository.findByIdAndManagerId(receiptId, managerId)
-				.orElseThrow(() -> new ResponseStatusException(
-						HttpStatus.FORBIDDEN,
-						"해당 담당자에게 배정된 접수가 아닙니다."
-				));
+				.orElseThrow(() -> new InsuranceException(ErrorCode.RECEIPT_MANAGER_ACCESS_DENIED));
 
 		ClaimReview review = reviewRepository.findByReceiptId(receiptId)
-				.orElseThrow(() -> new ResponseStatusException(
-						HttpStatus.CONFLICT,
-						"심사 결과가 없습니다."
-				));
+				.orElseThrow(() -> new InsuranceException(ErrorCode.PAYOUT_REVIEW_NOT_FOUND));
 		if (review.getDecision() != ReviewDecision.APPROVED) {
-			throw new ResponseStatusException(
-					HttpStatus.CONFLICT,
-					"승인된 접수만 지급할 수 있습니다."
-			);
+			throw new InsuranceException(ErrorCode.PAYOUT_REQUIRES_APPROVED_REVIEW);
 		}
 
 		if (payoutRepository.findByReceiptId(receiptId).isPresent()) {
-			throw new ResponseStatusException(
-					HttpStatus.CONFLICT,
-					"이미 지급된 접수입니다."
-			);
+			throw new InsuranceException(ErrorCode.PAYOUT_ALREADY_EXISTS);
 		}
 
 		if (review.getApprovedAmount() == null || review.getApprovedAmount() <= 0) {
-			throw new ResponseStatusException(
-					HttpStatus.CONFLICT,
-					"지급할 금액이 없습니다."
-			);
+			throw new InsuranceException(ErrorCode.PAYOUT_AMOUNT_MISSING);
 		}
 
 		if (approvalPolicy.determine(review.getApprovedAmount()).required()) {
 			ApprovalRequest approvalRequest = approvalRequestRepository
 					.findByReceiptIdAndType(receiptId, ApprovalType.PAYOUT)
-					.orElseThrow(() -> new ResponseStatusException(
-							HttpStatus.CONFLICT,
-							"결재 요청이 없습니다."
-					));
+					.orElseThrow(() -> new InsuranceException(ErrorCode.APPROVAL_REQUEST_REQUIRED));
 
 			if (approvalRequest.getStatus() != ApprovalRequestStatus.APPROVED) {
-				throw new ResponseStatusException(
-						HttpStatus.CONFLICT,
-						"결재가 완료되지 않았습니다."
-				);
+				throw new InsuranceException(ErrorCode.APPROVAL_NOT_COMPLETED);
 			}
 		}
 
@@ -111,10 +90,7 @@ public class PayoutServiceImpl implements PayoutService {
 				ReceiptStatus.PAYMENT_COMPLETED
 		);
 		if (updated != 1) {
-			throw new ResponseStatusException(
-					HttpStatus.CONFLICT,
-					"지급 처리 중 접수 상태가 변경되었습니다."
-			);
+			throw new InsuranceException(ErrorCode.PAYOUT_CONCURRENT_MODIFICATION);
 		}
 
 		long amount = review.getApprovedAmount();

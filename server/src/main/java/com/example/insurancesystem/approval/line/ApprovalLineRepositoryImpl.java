@@ -10,6 +10,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public class ApprovalLineRepositoryImpl implements ApprovalLineRepository {
@@ -20,7 +21,7 @@ public class ApprovalLineRepositoryImpl implements ApprovalLineRepository {
 	}
 
 	@Override
-	public ApprovalLine findById(long id) {
+	public Optional<ApprovalLine> findById(long id) {
 		String sql = """
 				SELECT id, approval_request_id, manager_id, step_order,
 				       status, comment, processed_at
@@ -30,8 +31,7 @@ public class ApprovalLineRepositoryImpl implements ApprovalLineRepository {
 
 		return jdbcTemplate.query(sql, this::mapToObject, id)
 				.stream()
-				.findFirst()
-				.orElseThrow(() -> new IllegalArgumentException("결재선을 찾을 수 없습니다."));
+				.findFirst();
 	}
 
 	@Override

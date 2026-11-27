@@ -12,7 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.web.server.ResponseStatusException;
+import com.example.insurancesystem.global.exception.InsuranceException;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -225,8 +225,8 @@ class InsuranceContractServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.createContract(validRequest()))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value")
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value")
 				.isEqualTo(409);
 	}
 
@@ -253,15 +253,15 @@ class InsuranceContractServiceTest {
 
 	private void assertBadRequest(CreateContractRequest request) {
 		assertThatThrownBy(() -> service.createContract(request))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value")
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value")
 				.isEqualTo(400);
 	}
 
 	private void assertNotFound(CreateContractRequest request) {
 		assertThatThrownBy(() -> service.createContract(request))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value")
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value")
 				.isEqualTo(404);
 	}
 }

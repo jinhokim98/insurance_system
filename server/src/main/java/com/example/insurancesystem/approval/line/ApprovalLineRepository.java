@@ -1,9 +1,10 @@
 package com.example.insurancesystem.approval.line;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface ApprovalLineRepository {
-	ApprovalLine findById(long id);
+	Optional<ApprovalLine> findById(long id);
 
 	ApprovalLine create(long approvalRequestId, long managerId, int stepOrder);
 

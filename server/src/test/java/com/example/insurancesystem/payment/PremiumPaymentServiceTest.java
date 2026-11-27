@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import org.springframework.web.server.ResponseStatusException;
+import com.example.insurancesystem.global.exception.InsuranceException;
 
 @ExtendWith(MockitoExtension.class)
 class PremiumPaymentServiceTest {
@@ -104,8 +104,8 @@ class PremiumPaymentServiceTest {
 	void rejectsInvalidContractId() {
 		// given when then
 		assertThatThrownBy(() -> service.pay(0L))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(400);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(400);
 	}
 
 	@Test
@@ -116,8 +116,8 @@ class PremiumPaymentServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.pay(10L))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(404);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(404);
 	}
 
 	@Test
@@ -134,8 +134,8 @@ class PremiumPaymentServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.pay(10L))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(409);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(409);
 	}
 
 	@Test
@@ -150,7 +150,7 @@ class PremiumPaymentServiceTest {
 
 		// when then
 		assertThatThrownBy(() -> service.pay(10L))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting("statusCode.value").isEqualTo(409);
+				.isInstanceOf(InsuranceException.class)
+				.extracting("httpStatus.value").isEqualTo(409);
 	}
 }

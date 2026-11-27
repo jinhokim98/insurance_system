@@ -4,6 +4,8 @@ import com.example.insurancesystem.approval.line.ApprovalLineRepository;
 import com.example.insurancesystem.approval.line.ApprovalLine;
 import com.example.insurancesystem.approval.policy.ApprovalPolicy;
 import com.example.insurancesystem.approval.policy.ApprovalRequirement;
+import com.example.insurancesystem.global.exception.ErrorCode;
+import com.example.insurancesystem.global.exception.InsuranceException;
 import com.example.insurancesystem.manager.Manager;
 import com.example.insurancesystem.manager.ManagerRepository;
 import com.example.insurancesystem.manager.ManagerTitle;
@@ -12,9 +14,7 @@ import com.example.insurancesystem.receipt.ReceiptRepository;
 import com.example.insurancesystem.review.ClaimReview;
 import com.example.insurancesystem.review.ReviewDecision;
 import com.example.insurancesystem.review.ReviewRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -47,59 +47,35 @@ public class ApprovalRequestServiceImpl implements ApprovalRequestService {
 	@Override
 	public ApprovalRequest createPayoutApproval(long receiptId, long managerId) {
 		if (receiptId <= 0 || managerId <= 0) {
-			throw new ResponseStatusException(
-					HttpStatus.BAD_REQUEST,
-					"ID가 유효하지 않습니다."
-			);
+			throw new InsuranceException(ErrorCode.INVALID_REQUEST_ID);
 		}
 
 		Manager manager = managerRepository.findById(managerId)
-				.orElseThrow(() -> new ResponseStatusException(
-						HttpStatus.NOT_FOUND,
-						"매니저를 찾을 수 없습니다."
-				));
+				.orElseThrow(() -> new InsuranceException(ErrorCode.MANAGER_NOT_FOUND));
 
 		Receipt receipt = receiptRepository.findByIdAndManagerId(receiptId, managerId)
-				.orElseThrow(() -> new ResponseStatusException(
-						HttpStatus.NOT_FOUND,
-						"담당자에게 배정된 접수를 찾을 수 없습니다."
-				));
+				.orElseThrow(() -> new InsuranceException(ErrorCode.RECEIPT_NOT_FOUND));
 
 		ClaimReview claimReview = reviewRepository.findByReceiptId(receiptId)
-				.orElseThrow(() -> new ResponseStatusException(
-						HttpStatus.NOT_FOUND,
-						"심사 결과를 찾을 수 없습니다."
-				));
+				.orElseThrow(() -> new InsuranceException(ErrorCode.CLAIM_REVIEW_NOT_FOUND));
 
 		if (claimReview.getDecision() != ReviewDecision.APPROVED) {
-			throw new ResponseStatusException(
-					HttpStatus.BAD_REQUEST,
-					"승인된 심사만 결재를 요청할 수 있습니다."
-			);
+			throw new InsuranceException(ErrorCode.REVIEW_NOT_APPROVED);
 		}
 
 		Long approvedAmount = claimReview.getApprovedAmount();
 		if (approvedAmount == null || approvedAmount <= 0) {
-			throw new ResponseStatusException(
-					HttpStatus.BAD_REQUEST,
-					"승인 금액이 유효하지 않습니다."
-			);
+			throw new InsuranceException(ErrorCode.INVALID_APPROVED_AMOUNT);
 		}
 
 		ApprovalType approvalType = ApprovalType.PAYOUT;
 		if (approvalRequestRepository.findByReceiptIdAndType(receiptId, approvalType).isPresent()) {
-			throw new ResponseStatusException(
-					HttpStatus.CONFLICT,
-					"이미 결재 요청이 존재합니다."
-			);
+			throw new InsuranceException(ErrorCode.APPROVAL_REQUEST_ALREADY_EXISTS);
 		}
 
 		ApprovalRequirement requirement = approvalPolicy.determine(approvedAmount);
 		if (!requirement.required()) {
-			throw new ResponseStatusException(
-					HttpStatus.BAD_REQUEST,
-					"결재가 필요하지 않은 지급 건입니다."
-			);
+			throw new InsuranceException(ErrorCode.APPROVAL_NOT_REQUIRED);
 		}
 
 		ApprovalRequest approvalRequest = approvalRequestRepository.create(
@@ -112,10 +88,7 @@ public class ApprovalRequestServiceImpl implements ApprovalRequestService {
 		int stepOrder = 1;
 		for (ManagerTitle title : requirement.requiredTitles()) {
 			Manager approver = managerRepository.findByTitle(title)
-					.orElseThrow(() -> new ResponseStatusException(
-							HttpStatus.CONFLICT,
-							"결재자를 찾을 수 없습니다."
-					));
+					.orElseThrow(() -> new InsuranceException(ErrorCode.APPROVER_NOT_FOUND));
 
 			approvalLineRepository.create(
 					approvalRequest.getId(),
@@ -130,24 +103,21 @@ public class ApprovalRequestServiceImpl implements ApprovalRequestService {
 	@Override
 	public ApprovalRequest getApprovalRequest(long approvalRequestId) {
 		if (approvalRequestId <= 0) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "결재 요청 ID가 유효하지 않습니다.");
+			throw new InsuranceException(ErrorCode.INVALID_APPROVAL_REQUEST_ID);
 		}
 
 		return approvalRequestRepository.findById(approvalRequestId)
-				.orElseThrow(() -> new ResponseStatusException(
-						HttpStatus.NOT_FOUND,
-						"결재 요청을 찾을 수 없습니다."
-				));
+				.orElseThrow(() -> new InsuranceException(ErrorCode.APPROVAL_REQUEST_NOT_FOUND));
 	}
 
 	@Override
 	public ApprovalRequestDetail getApprovalRequestDetail(long managerId, long approvalRequestId) {
 		if (managerId <= 0 || approvalRequestId <= 0) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "ID가 유효하지 않습니다.");
+			throw new InsuranceException(ErrorCode.INVALID_REQUEST_ID);
 		}
 
 		Manager manager = managerRepository.findById(managerId)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "매니저를 찾을 수 없습니다."));
+				.orElseThrow(() -> new InsuranceException(ErrorCode.MANAGER_NOT_FOUND));
 		ApprovalRequest approvalRequest = getApprovalRequest(approvalRequestId);
 		List<ApprovalLine> approvalLines = approvalLineRepository.findByApprovalRequestId(approvalRequestId);
 		boolean assignedToManager = approvalLines.stream().anyMatch(line -> line.getManagerId() == managerId);
@@ -155,20 +125,14 @@ public class ApprovalRequestServiceImpl implements ApprovalRequestService {
 		boolean auditor = manager.getTitle() == ManagerTitle.COMPLIANCE_AUDITOR;
 		if (!manager.getTitle().canRead(ApprovalType.PAYOUT)
 				|| (!assignedToManager && !requestedByManager && !auditor)) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "결재 문서를 조회할 권한이 없습니다.");
+			throw new InsuranceException(ErrorCode.APPROVAL_DOCUMENT_ACCESS_DENIED);
 		}
 
 		Receipt receipt = receiptRepository.findById(approvalRequest.getReceiptId())
-				.orElseThrow(() -> new ResponseStatusException(
-						HttpStatus.NOT_FOUND,
-						"접수 정보를 찾을 수 없습니다."
-				));
+				.orElseThrow(() -> new InsuranceException(ErrorCode.RECEIPT_NOT_FOUND));
 
 		ClaimReview review = reviewRepository.findByReceiptId(approvalRequest.getReceiptId())
-				.orElseThrow(() -> new ResponseStatusException(
-						HttpStatus.NOT_FOUND,
-						"심사 결과를 찾을 수 없습니다."
-				));
+				.orElseThrow(() -> new InsuranceException(ErrorCode.CLAIM_REVIEW_NOT_FOUND));
 
 		return new ApprovalRequestDetail(
 				approvalRequest,
@@ -181,15 +145,11 @@ public class ApprovalRequestServiceImpl implements ApprovalRequestService {
 	@Override
 	public List<ApprovalRequest> findByManagerId(long managerId) {
 		if (managerId <= 0) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "매니저 ID가 유효하지 않습니다.");
+			throw new InsuranceException(ErrorCode.INVALID_MANAGER_ID);
 		}
 
-		managerRepository.findById(managerId)
-				.orElseThrow(() -> new ResponseStatusException(
-						HttpStatus.NOT_FOUND,
-						"매니저를 찾을 수 없습니다."
-				));
-		Manager manager = managerRepository.findById(managerId).orElseThrow();
+		Manager manager = managerRepository.findById(managerId)
+				.orElseThrow(() -> new InsuranceException(ErrorCode.MANAGER_NOT_FOUND));
 		if (!manager.getTitle().canApprove(ApprovalType.PAYOUT)) {
 			return List.of();
 		}

@@ -4,11 +4,11 @@ import com.example.insurancesystem.approval.request.ApprovalRequest;
 import com.example.insurancesystem.approval.request.ApprovalRequestRepository;
 import com.example.insurancesystem.approval.request.ApprovalRequestStatus;
 import com.example.insurancesystem.approval.request.ApprovalType;
+import com.example.insurancesystem.global.exception.ErrorCode;
+import com.example.insurancesystem.global.exception.InsuranceException;
 import com.example.insurancesystem.manager.Manager;
 import com.example.insurancesystem.manager.ManagerRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -37,7 +37,7 @@ public class ApprovalLineServiceImpl implements ApprovalLineService {
 	@Override
 	public ApprovalLine reject(long approvalLineId, long managerId, String comment) {
 		if (comment == null || comment.isBlank()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "반려 사유는 필수입니다.");
+			throw new InsuranceException(ErrorCode.REJECTION_COMMENT_REQUIRED);
 		}
 
 		return process(approvalLineId, managerId, ApprovalLineStatus.REJECTED, comment);
@@ -46,14 +46,11 @@ public class ApprovalLineServiceImpl implements ApprovalLineService {
 	@Override
 	public List<ApprovalLine> findPendingByManagerId(long managerId) {
 		if (managerId <= 0) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "매니저 ID가 유효하지 않습니다.");
+			throw new InsuranceException(ErrorCode.INVALID_MANAGER_ID);
 		}
 
 		Manager manager = managerRepository.findById(managerId)
-				.orElseThrow(() -> new ResponseStatusException(
-						HttpStatus.NOT_FOUND,
-						"매니저를 찾을 수 없습니다."
-				));
+				.orElseThrow(() -> new InsuranceException(ErrorCode.MANAGER_NOT_FOUND));
 		if (!manager.getTitle().canApprove(ApprovalType.PAYOUT)) {
 			return List.of();
 		}
@@ -71,23 +68,24 @@ public class ApprovalLineServiceImpl implements ApprovalLineService {
 			String comment
 	) {
 		if (approvalLineId <= 0 || managerId <= 0) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "ID가 유효하지 않습니다.");
+			throw new InsuranceException(ErrorCode.INVALID_REQUEST_ID);
 		}
 
 		Manager manager = managerRepository.findById(managerId)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "매니저를 찾을 수 없습니다."));
-		ApprovalLine line = approvalLineRepository.findById(approvalLineId);
+				.orElseThrow(() -> new InsuranceException(ErrorCode.MANAGER_NOT_FOUND));
+		ApprovalLine line = approvalLineRepository.findById(approvalLineId)
+				.orElseThrow(() -> new InsuranceException(ErrorCode.APPROVAL_LINE_NOT_FOUND));
 
 		if (line.getManagerId() != manager.getId()
 				|| !manager.getTitle().canApprove(ApprovalType.PAYOUT)) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "결재 권한이 없습니다.");
+			throw new InsuranceException(ErrorCode.APPROVAL_ACCESS_DENIED);
 		}
 
 		ApprovalRequest request = approvalRequestRepository.findById(line.getApprovalRequestId())
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "결재 요청을 찾을 수 없습니다."));
+				.orElseThrow(() -> new InsuranceException(ErrorCode.APPROVAL_REQUEST_NOT_FOUND));
 
 		if (request.getStatus() != ApprovalRequestStatus.PENDING) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 종료된 결재 요청입니다.");
+			throw new InsuranceException(ErrorCode.APPROVAL_REQUEST_CLOSED);
 		}
 
 		List<ApprovalLine> lines = approvalLineRepository.findByApprovalRequestId(request.getId());
@@ -96,7 +94,7 @@ public class ApprovalLineServiceImpl implements ApprovalLineService {
 				.allMatch(previous -> previous.getStatus() == ApprovalLineStatus.APPROVED);
 
 		if (!previousLinesApproved) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "이전 결재가 완료되지 않았습니다.");
+			throw new InsuranceException(ErrorCode.PREVIOUS_APPROVAL_NOT_COMPLETED);
 		}
 
 		int updated = approvalLineRepository.updateStatus(
@@ -104,7 +102,7 @@ public class ApprovalLineServiceImpl implements ApprovalLineService {
 		);
 		
 		if (updated != 1) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "결재선 상태가 변경되었습니다.");
+			throw new InsuranceException(ErrorCode.APPROVAL_LINE_CONCURRENT_MODIFICATION);
 		}
 
 		if (nextStatus == ApprovalLineStatus.REJECTED) {
@@ -118,6 +116,7 @@ public class ApprovalLineServiceImpl implements ApprovalLineService {
 			}
 		}
 
-		return approvalLineRepository.findById(line.getId());
+		return approvalLineRepository.findById(line.getId())
+				.orElseThrow(() -> new IllegalStateException("처리한 결재선을 찾을 수 없습니다."));
 	}
 }
