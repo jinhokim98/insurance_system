@@ -4,3 +4,5 @@
 *.iws
 *.ipr
 */anything
+.env
+.DS_Store
