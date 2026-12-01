@@ -32,17 +32,28 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+
 import com.example.insurancesystem.global.exception.InsuranceException;
+import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
 class PayoutServiceTest {
-	@Mock PayoutRepository payoutRepository;
-	@Mock LedgerService ledgerService;
-	@Mock ReviewRepository reviewRepository;
-	@Mock ReceiptRepository receiptRepository;
-	@Mock ManagerRepository managerRepository;
-	@Mock ApprovalRequestRepository approvalRequestRepository;
-	@Mock ApprovalPolicy approvalPolicy;
+	@Mock
+	PayoutRepository payoutRepository;
+	@Mock
+	LedgerService ledgerService;
+	@Mock
+	ReviewRepository reviewRepository;
+	@Mock
+	ReceiptRepository receiptRepository;
+	@Mock
+	ManagerRepository managerRepository;
+	@Mock
+	ApprovalRequestRepository approvalRequestRepository;
+	@Mock
+	ApprovalPolicy approvalPolicy;
+	@Mock
+	ApplicationEventPublisher applicationEventPublisher;
 
 	private PayoutService service;
 	private Receipt receipt;
@@ -53,7 +64,7 @@ class PayoutServiceTest {
 		service = new PayoutServiceImpl(
 				payoutRepository, ledgerService, reviewRepository,
 				receiptRepository, managerRepository,
-				approvalRequestRepository, approvalPolicy
+				approvalRequestRepository, approvalPolicy, applicationEventPublisher
 		);
 		receipt = new Receipt(
 				10L, 20L, 7L,
@@ -145,6 +156,7 @@ class PayoutServiceTest {
 				.isInstanceOf(InsuranceException.class)
 				.extracting("httpStatus.value").isEqualTo(409);
 	}
+
 	@Test
 	void doesNotWritePayoutOrLedgerWhenStatusChangedConcurrently() {
 		when(managerRepository.findById(7L)).thenReturn(Optional.of(new Manager(7L, "보상팀")));

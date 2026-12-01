@@ -9,12 +9,14 @@ import com.example.insurancesystem.global.exception.ErrorCode;
 import com.example.insurancesystem.global.exception.InsuranceException;
 import com.example.insurancesystem.manager.ManagerRepository;
 import com.example.insurancesystem.ledger.LedgerService;
+import com.example.insurancesystem.payout.event.PayoutCompleteEvent;
 import com.example.insurancesystem.receipt.Receipt;
 import com.example.insurancesystem.receipt.ReceiptRepository;
 import com.example.insurancesystem.receipt.ReceiptStatus;
 import com.example.insurancesystem.review.ClaimReview;
 import com.example.insurancesystem.review.ReviewDecision;
 import com.example.insurancesystem.review.ReviewRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +29,7 @@ public class PayoutServiceImpl implements PayoutService {
 	private final ManagerRepository managerRepository;
 	private final ApprovalRequestRepository approvalRequestRepository;
 	private final ApprovalPolicy approvalPolicy;
+	private final ApplicationEventPublisher applicationEventPublisher;
 
 	public PayoutServiceImpl(
 			PayoutRepository payoutRepository,
@@ -35,7 +38,8 @@ public class PayoutServiceImpl implements PayoutService {
 			ReceiptRepository receiptRepository,
 			ManagerRepository managerRepository,
 			ApprovalRequestRepository approvalRequestRepository,
-			ApprovalPolicy approvalPolicy
+			ApprovalPolicy approvalPolicy,
+			ApplicationEventPublisher applicationEventPublisher
 	) {
 		this.payoutRepository = payoutRepository;
 		this.ledgerService = ledgerService;
@@ -44,6 +48,7 @@ public class PayoutServiceImpl implements PayoutService {
 		this.managerRepository = managerRepository;
 		this.approvalRequestRepository = approvalRequestRepository;
 		this.approvalPolicy = approvalPolicy;
+		this.applicationEventPublisher = applicationEventPublisher;
 	}
 
 	@Override
@@ -101,6 +106,15 @@ public class PayoutServiceImpl implements PayoutService {
 				"CLAIM_EXPENSE",
 				"CASH",
 				amount
+		);
+
+		applicationEventPublisher.publishEvent(
+				new PayoutCompleteEvent(
+						payout.getId(),
+						receiptId,
+						managerId,
+						amount
+				)
 		);
 
 		return payout;
