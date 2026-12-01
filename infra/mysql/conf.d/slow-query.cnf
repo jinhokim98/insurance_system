@@ -1,0 +1,12 @@
+[mysqld]
+# 느린 쿼리 로그 기능을 활성화한다.
+slow_query_log = ON
+
+# MySQL 데이터 볼륨 안에 로그 파일을 남긴다.
+slow_query_log_file = /var/lib/mysql/slow-query.log
+
+# 개발 환경에서는 0.2초 이상 걸린 쿼리부터 관찰한다.
+long_query_time = 0.2
+
+# 로그를 MySQL 테이블이 아니라 파일로 기록한다.
+log_output = FILE
