@@ -32,6 +32,7 @@ public enum ErrorCode {
 	REVIEW_NOT_APPROVED("승인된 심사만 결재를 요청할 수 있습니다.", HttpStatus.BAD_REQUEST),
 	APPROVAL_NOT_REQUIRED("결재가 필요하지 않은 지급 건입니다.", HttpStatus.BAD_REQUEST),
 	DAILY_CLOSING_DATE_REQUIRED("업무일은 필수입니다.", HttpStatus.BAD_REQUEST),
+	INVALID_REPORT_PERIOD("조회 시작일과 종료일을 확인해 주세요.", HttpStatus.BAD_REQUEST),
 
 	CUSTOMER_NOT_FOUND("고객을 찾을 수 없습니다.", HttpStatus.NOT_FOUND),
 	PRODUCT_NOT_FOUND("상품을 찾을 수 없습니다.", HttpStatus.NOT_FOUND),
