@@ -139,6 +139,102 @@ VALUES
     (15, 'PAYOUT', 1, 'CLAIM_EXPENSE', 'DEBIT', 10000000, '2026-08-08 09:00:00'),
     (16, 'PAYOUT', 1, 'CASH', 'CREDIT', 10000000, '2026-08-08 09:00:00');
 
+-- 10. SQL 집계·결재·윈도 함수 연습용 추가 데이터
+INSERT INTO customer
+    (id, name, birth_date, gender, license_issued_date)
+VALUES
+    (7, '송지아', '1991-04-17', 'FEMALE', '2011-08-09'),
+    (8, '오준혁', '1983-09-02', 'MALE', '2003-05-14');
+
+INSERT INTO insurance_product
+    (id, name, description, coverage_limit, premium, coverage_period_days)
+VALUES
+    (5, '안심 운전자 보장', '자기차량 손해와 긴급 출동을 포함한 자동차 보장', 30000000, 150000, 365);
+
+INSERT INTO manager
+    (id, department, title)
+VALUES
+    (5, '자동차 심사팀', 'CLAIMS_MANAGER'),
+    (6, '인사발령 대기', 'UNASSIGNED');
+
+INSERT INTO insurance_contract
+    (id, customer_id, product_id, created_at, coverage_starts_at,
+     coverage_ends_at, vehicle_number, coverage_limit, premium, status)
+VALUES
+    (9, 1, 1, '2026-09-03 10:20:00', '2026-09-10 00:00:00', '2027-09-10 00:00:00', '44자3333', 20000000, 100000, 'ACTIVE'),
+    (10, 7, 2, '2026-09-15 14:00:00', '2026-09-20 00:00:00', '2027-09-20 00:00:00', '55차4444', 50000000, 240000, 'ACTIVE'),
+    (11, 8, 5, '2026-10-12 09:10:00', '2026-10-15 00:00:00', '2027-10-15 00:00:00', '66카5555', 30000000, 150000, 'ACTIVE'),
+    (12, 7, 4, '2026-10-25 11:30:00', '2026-11-01 00:00:00', '2028-11-01 00:00:00', '77타6666', 100000000, 450000, 'ACTIVE'),
+    (13, 6, 3, '2026-11-18 15:00:00', '2026-11-25 00:00:00', '2027-02-23 00:00:00', '88파7777', 10000000, 50000, 'PENDING_PAYMENT');
+
+INSERT INTO premium_ledger
+    (id, contract_id, amount, payment_method, paid_at)
+VALUES
+    (8, 9, 100000, 'CARD', '2026-09-03 10:25:00'),
+    (9, 10, 240000, 'TRANSFER', '2026-09-15 14:05:00'),
+    (10, 11, 150000, 'CARD', '2026-10-12 09:15:00'),
+    (11, 12, 450000, 'TRANSFER', '2026-10-25 11:35:00');
+
+INSERT INTO receipt
+    (id, contract_id, manager_id, crash_time, crash_place,
+     crash_detail, bill_amount, receipt_status)
+VALUES
+    (8, 9, 1, '2026-09-18 09:30:00', '서울시 영등포구 여의대로', '주차 중 상대 차량의 문이 접촉하여 도장이 손상됨', 900000, 'PAYMENT_COMPLETED'),
+    (9, 10, 2, '2026-10-05 17:20:00', '경기도 수원시 영통구', '고속도로 진입 중 앞 차량 급정거로 추돌함', 3800000, 'APPROVED'),
+    (10, 11, 5, '2026-11-12 13:10:00', '서울시 서초구 반포대로', '주차장 기둥과 접촉하여 차량 측면이 파손됨', 1300000, 'REVIEW_START'),
+    (11, 12, 1, '2026-11-13 20:40:00', '경기도 고양시 일산동구', '사고 경위가 불명확한 접수', 5000000, 'REJECTED'),
+    (12, 2, 1, '2026-11-14 08:50:00', '서울시 강서구 공항대로', '신호 대기 중 뒤 차량이 추돌함', 2400000, 'PAYMENT_COMPLETED'),
+    (13, 5, 4, '2026-11-16 15:30:00', '서울시 용산구 한강대로', '다중 추돌 사고로 차량 전면과 측면이 파손됨', 50000000, 'APPROVED'),
+    (14, 3, NULL, '2026-11-19 18:00:00', '서울시 동작구 사당로', '좁은 골목길에서 주차 차량과 접촉함', 700000, 'RECEIVED');
+
+INSERT INTO claim_review
+    (id, receipt_id, manager_id, decision, approved_amount, reason, reviewed_at)
+VALUES
+    (4, 8, 1, 'APPROVED', 900000, '사진과 수리 견적서를 확인하여 전액 승인함', '2026-09-20 11:10:00'),
+    (5, 9, 2, 'APPROVED', 3600000, '면책 금액을 제외하고 일부 승인함', '2026-10-08 16:20:00'),
+    (6, 11, 1, 'REJECTED', NULL, '보장 개시 전 사고 가능성이 있어 지급을 거절함', '2026-11-14 10:30:00'),
+    (7, 12, 1, 'APPROVED', 2400000, '수리 견적서와 블랙박스 자료를 확인하여 승인함', '2026-11-15 09:40:00'),
+    (8, 13, 4, 'APPROVED', 45000000, '고액 사고로 결재 절차를 거쳐 지급 대기 상태임', '2026-11-17 14:10:00');
+
+INSERT INTO payout
+    (id, receipt_id, amount, paid_at)
+VALUES
+    (2, 8, 900000, '2026-09-21 09:30:00'),
+    (3, 12, 2400000, '2026-11-15 10:00:00');
+
+INSERT INTO approval_request
+    (id, receipt_id, requested_by_manager_id, approval_type, amount, status, created_at, completed_at)
+VALUES
+    (1, 5, 4, 'PAYOUT', 10000000, 'APPROVED', '2026-08-07 12:00:00', '2026-08-08 08:40:00'),
+    (2, 12, 1, 'PAYOUT', 2400000, 'APPROVED', '2026-11-15 09:45:00', '2026-11-15 09:58:00'),
+    (3, 13, 4, 'PAYOUT', 45000000, 'PENDING', '2026-11-17 14:20:00', NULL);
+
+INSERT INTO approval_line
+    (id, approval_request_id, manager_id, step_order, status, comment, processed_at)
+VALUES
+    (1, 1, 2, 1, 'APPROVED', '심사 승인 금액 확인', '2026-08-07 15:00:00'),
+    (2, 1, 4, 2, 'APPROVED', '고액 지급 승인', '2026-08-08 08:40:00'),
+    (3, 2, 2, 1, 'APPROVED', '지급 금액 확인', '2026-11-15 09:50:00'),
+    (4, 2, 5, 2, 'APPROVED', '최종 지급 승인', '2026-11-15 09:58:00'),
+    (5, 3, 2, 1, 'PENDING', NULL, NULL),
+    (6, 3, 5, 2, 'PENDING', NULL, NULL);
+
+INSERT INTO ledger_entry
+    (id, reference_type, reference_id, account, entry_type, amount, created_at)
+VALUES
+    (17, 'PREMIUM_PAYMENT', 8, 'CASH', 'DEBIT', 100000, '2026-09-03 10:25:00'),
+    (18, 'PREMIUM_PAYMENT', 8, 'PREMIUM_REVENUE', 'CREDIT', 100000, '2026-09-03 10:25:00'),
+    (19, 'PREMIUM_PAYMENT', 9, 'CASH', 'DEBIT', 240000, '2026-09-15 14:05:00'),
+    (20, 'PREMIUM_PAYMENT', 9, 'PREMIUM_REVENUE', 'CREDIT', 240000, '2026-09-15 14:05:00'),
+    (21, 'PREMIUM_PAYMENT', 10, 'CASH', 'DEBIT', 150000, '2026-10-12 09:15:00'),
+    (22, 'PREMIUM_PAYMENT', 10, 'PREMIUM_REVENUE', 'CREDIT', 150000, '2026-10-12 09:15:00'),
+    (23, 'PREMIUM_PAYMENT', 11, 'CASH', 'DEBIT', 450000, '2026-10-25 11:35:00'),
+    (24, 'PREMIUM_PAYMENT', 11, 'PREMIUM_REVENUE', 'CREDIT', 450000, '2026-10-25 11:35:00'),
+    (25, 'PAYOUT', 2, 'CLAIM_EXPENSE', 'DEBIT', 900000, '2026-09-21 09:30:00'),
+    (26, 'PAYOUT', 2, 'CASH', 'CREDIT', 900000, '2026-09-21 09:30:00'),
+    (27, 'PAYOUT', 3, 'CLAIM_EXPENSE', 'DEBIT', 2400000, '2026-11-15 10:00:00'),
+    (28, 'PAYOUT', 3, 'CASH', 'CREDIT', 2400000, '2026-11-15 10:00:00');
+
 -- 확인용 조회
 SELECT receipt_status, COUNT(*) AS receipt_count
 FROM receipt
