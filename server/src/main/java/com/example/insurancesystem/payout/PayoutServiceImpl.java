@@ -16,11 +16,13 @@ import com.example.insurancesystem.receipt.ReceiptStatus;
 import com.example.insurancesystem.review.ClaimReview;
 import com.example.insurancesystem.review.ReviewDecision;
 import com.example.insurancesystem.review.ReviewRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Slf4j
 public class PayoutServiceImpl implements PayoutService {
 	private final PayoutRepository payoutRepository;
 	private final LedgerService ledgerService;
@@ -57,6 +59,8 @@ public class PayoutServiceImpl implements PayoutService {
 		if (receiptId <= 0 || managerId <= 0) {
 			throw new InsuranceException(ErrorCode.INVALID_REQUEST_ID);
 		}
+
+		log.info("payout requested receiptId={} managerId={}", receiptId, managerId);
 
 		managerRepository.findById(managerId)
 				.orElseThrow(() -> new InsuranceException(ErrorCode.MANAGER_NOT_FOUND));

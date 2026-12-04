@@ -29,11 +29,27 @@ services:
       SPRING_PROFILES_ACTIVE: docker
       DB_USERNAME: insurance_app
       DB_PASSWORD: ${MYSQL_PASSWORD}
+      JAVA_TOOL_OPTIONS: -javaagent:/app/opentelemetry-javaagent.jar
+      OTEL_SERVICE_NAME: insurance-backend
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment=local
     ports:
       - "8080:8080"
     depends_on:
       mysql:
         condition: service_healthy
+
+  payment-provider:
+    build:
+      context: ../external-server
+      dockerfile: Dockerfile
+    container_name: insurance-payment-provider
+    ports:
+      - "8090:8090"
 
   prometheus:
     image: prom/prometheus:latest
@@ -63,8 +79,12 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
     depends_on:
       - prometheus
+      - loki
 
 volumes:
   mysql-data:
   prometheus-data:
   grafana-data:
+  loki-data:
+  alloy-data:
+  tempo-data:

@@ -1,0 +1,78 @@
+logging {
+  level  = "info"
+  format = "logfmt"
+}
+
+// Docker 컨테이너를 탐색한다.
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// 백엔드 컨테이너만 로그 수집 대상으로 남기고, 안정적인 검색 라벨을 부여한다.
+discovery.relabel "insurance_backend" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/insurance-backend"
+    action        = "keep"
+  }
+
+  rule {
+    target_label = "service"
+    replacement  = "insurance-backend"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+    replacement   = "$1"
+  }
+}
+
+// Docker stdout 로그를 읽어 Loki 처리 파이프라인으로 전달한다.
+loki.source.docker "backend" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.insurance_backend.output
+  forward_to = [loki.process.backend.receiver]
+}
+
+// Docker 로그 형식을 해석한 뒤 Loki로 전송한다.
+loki.process "backend" {
+  stage.docker { }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+// OpenTelemetry를 수신해 Tempo로 전달한다. 백엔드·향후 외부 지급 서버가 이 endpoint로 trace를 보낸다.
+otelcol.receiver.otlp "traces" {
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+
+  output {
+    traces = [otelcol.processor.batch.traces.input]
+  }
+}
+
+otelcol.processor.batch "traces" {
+  output {
+    traces = [otelcol.exporter.otlp.tempo.input]
+  }
+}
+
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = "tempo:4317"
+    tls {
+      insecure = true
+    }
+  }
+}
