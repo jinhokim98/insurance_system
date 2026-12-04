@@ -12,6 +12,10 @@ manager_id="$1"
 receipt_id="$2"
 request_count="${3:-5}"
 backend_url="${BACKEND_URL:-http://localhost:8080}"
+script_dir="$(cd "$(dirname "$0")" && pwd)"
+project_root="$(cd "$script_dir/../.." && pwd)"
+infra_dir="$project_root/infra"
+env_file="$infra_dir/.env"
 
 if ! [[ "$manager_id" =~ ^[1-9][0-9]*$ ]]; then
   echo "manager-id는 1 이상의 정수여야 합니다." >&2
@@ -73,3 +77,42 @@ done
 echo
 echo "응답 본문: $result_dir/response-*.json"
 echo "응답 헤더: $result_dir/headers-*.txt"
+
+if [[ ! -f "$env_file" ]]; then
+  echo
+  echo "정합성 검증을 건너뜁니다. Docker 환경 변수 파일을 찾을 수 없습니다: $env_file" >&2
+  exit 0
+fi
+
+set -a
+source "$env_file"
+set +a
+
+integrity_query="
+SELECT
+    r.id AS receipt_id,
+    r.receipt_status,
+    COUNT(DISTINCT p.id) AS payout_count,
+    COUNT(le.id) AS payout_ledger_count,
+    COALESCE(SUM(CASE WHEN le.entry_type = 'DEBIT' THEN le.amount END), 0) AS debit_total,
+    COALESCE(SUM(CASE WHEN le.entry_type = 'CREDIT' THEN le.amount END), 0) AS credit_total
+FROM receipt r
+LEFT JOIN payout p
+    ON p.receipt_id = r.id
+LEFT JOIN ledger_entry le
+    ON le.reference_type = 'PAYOUT'
+   AND le.reference_id = p.id
+WHERE r.id = $receipt_id
+GROUP BY r.id, r.receipt_status;
+"
+
+echo
+echo "===== 지급·원장 정합성 검증 ====="
+(
+  cd "$infra_dir"
+  docker compose exec -T -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql \
+    mysql --table --default-character-set=utf8mb4 -uroot insurance_system -e "$integrity_query"
+)
+
+echo
+echo "기대 결과: payout_count=1, payout_ledger_count=2, debit_total=credit_total"
