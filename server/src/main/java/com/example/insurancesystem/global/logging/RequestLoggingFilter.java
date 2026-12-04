@@ -21,6 +21,11 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
 	private static final String REQUEST_ID_HEADER = "X-Request-Id";
 
 	@Override
+	protected boolean shouldNotFilter(HttpServletRequest request) {
+		return request.getRequestURI().equals("/actuator/prometheus");
+	}
+
+	@Override
 	protected void doFilterInternal(
 			HttpServletRequest request,
 			HttpServletResponse response,
