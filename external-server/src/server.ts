@@ -1,23 +1,35 @@
-import http from "node:http";
 import { randomUUID } from "node:crypto";
+import http, { type IncomingMessage, type ServerResponse } from "node:http";
 
 const PORT = Number(process.env.PORT ?? 8090);
 const DEFAULT_DELAY_MS = 3_000;
 const MAX_DELAY_MS = 60_000;
 
-const PaymentMode = Object.freeze({
+const PaymentMode = {
   NORMAL: "NORMAL",
   FAIL: "FAIL",
   DELAY: "DELAY",
   HANG: "HANG",
   UNAVAILABLE: "UNAVAILABLE",
-});
+} as const;
 
-let currentMode = PaymentMode.NORMAL;
+type PaymentMode = (typeof PaymentMode)[keyof typeof PaymentMode];
+
+type PaymentRequest = {
+  referenceId?: string;
+  amount?: number;
+};
+
+type ModeChangeRequest = {
+  mode?: string;
+  delayMs?: number;
+};
+
+let currentMode: PaymentMode = PaymentMode.NORMAL;
 let delayMs = DEFAULT_DELAY_MS;
 
 const server = http.createServer(async (request, response) => {
-  const url = new URL(request.url, `http://${request.headers.host}`);
+  const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
 
   if (request.method === "GET" && url.pathname === "/health") {
     return writeJson(response, currentMode === PaymentMode.UNAVAILABLE ? 503 : 200, {
@@ -31,12 +43,12 @@ const server = http.createServer(async (request, response) => {
   }
 
   if (request.method === "PUT" && url.pathname === "/admin/mode") {
-    const body = await readJsonBody(request, response);
+    const body = await readJsonBody<ModeChangeRequest>(request, response);
     if (body === null) {
       return;
     }
 
-    if (!Object.hasOwn(PaymentMode, body.mode)) {
+    if (!isPaymentMode(body.mode)) {
       return writeJson(response, 400, {
         code: "INVALID_PAYMENT_MODE",
         message: `mode은 ${Object.values(PaymentMode).join(", ")} 중 하나여야 합니다.`,
@@ -57,12 +69,12 @@ const server = http.createServer(async (request, response) => {
   }
 
   if (request.method === "POST" && url.pathname === "/payments") {
-    const body = await readJsonBody(request, response);
+    const body = await readJsonBody<PaymentRequest>(request, response);
     if (body === null) {
       return;
     }
 
-    if (!body.referenceId || !Number.isInteger(body.amount) || body.amount <= 0) {
+    if (!body.referenceId || typeof body.amount !== "number" || !Number.isInteger(body.amount) || body.amount <= 0) {
       return writeJson(response, 400, {
         code: "INVALID_PAYMENT_REQUEST",
         message: "referenceId와 0보다 큰 amount가 필요합니다.",
@@ -108,22 +120,22 @@ server.listen(PORT, () => {
   log("payment provider started", { port: PORT, mode: currentMode });
 });
 
-function writeJson(response, statusCode, body) {
+function writeJson(response: ServerResponse, statusCode: number, body: object): void {
   response.writeHead(statusCode, { "Content-Type": "application/json; charset=utf-8" });
   response.end(JSON.stringify(body));
 }
 
-function readJsonBody(request, response) {
+function readJsonBody<T>(request: IncomingMessage, response: ServerResponse): Promise<T | null> {
   return new Promise((resolve) => {
     let rawBody = "";
 
-    request.on("data", (chunk) => {
-      rawBody += chunk;
+    request.on("data", (chunk: Buffer) => {
+      rawBody += chunk.toString();
     });
 
     request.on("end", () => {
       try {
-        resolve(rawBody ? JSON.parse(rawBody) : {});
+        resolve(rawBody ? (JSON.parse(rawBody) as T) : ({} as T));
       } catch {
         writeJson(response, 400, {
           code: "INVALID_JSON",
@@ -135,10 +147,14 @@ function readJsonBody(request, response) {
   });
 }
 
-function sleep(milliseconds) {
+function isPaymentMode(mode: string | undefined): mode is PaymentMode {
+  return typeof mode === "string" && Object.values(PaymentMode).includes(mode as PaymentMode);
+}
+
+function sleep(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
-function log(message, fields) {
+function log(message: string, fields: object): void {
   console.log(`${new Date().toISOString()} ${message} ${JSON.stringify(fields)}`);
 }
