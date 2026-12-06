@@ -18,7 +18,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return <div className={`${managerStyles.app} ${managerStyles.managerApp} ${styles.app}`}>
     <ManagerSidebar active="approvals" />
     <div className={managerStyles.managerBody}>
-      <header className={managerStyles.managerHeader}><div><strong>보상관리 / 내 결재함</strong><small className={styles.actorHelp}>데모 업무자 전환 · 로그인 연결 전까지 담당자 번호로 권한을 시뮬레이션합니다.</small></div><form onSubmit={event => { event.preventDefault(); const id = Number(draft); if (Number.isSafeInteger(id) && id > 0) setManagerId(id) }}><label htmlFor="approval-manager-id">현재 업무자</label><input id="approval-manager-id" type="number" min="1" step="1" required value={draft} onChange={event => setDraft(event.target.value)} /><button type="submit">업무함 열기</button></form></header>
+      <header className={managerStyles.managerHeader}><strong>보상관리 / 내 결재함</strong><form onSubmit={event => { event.preventDefault(); const id = Number(draft); if (Number.isSafeInteger(id) && id > 0) setManagerId(id) }}><label htmlFor="approval-manager-id">현재 업무자</label><input id="approval-manager-id" type="number" min="1" step="1" required value={draft} onChange={event => setDraft(event.target.value)} /><button type="submit">업무함 열기</button></form></header>
       {children}
     </div>
   </div>

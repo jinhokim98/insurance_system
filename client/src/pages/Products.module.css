@@ -144,7 +144,6 @@
 .sidebar small { display: block; margin-top: 50px; color: #b7c9d7; line-height: 1.8; }
 .managerBody { flex: 1; min-width: 0; }
 .managerHeader { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; background: white; padding: 20px 32px; border-bottom: 1px solid #dfe5e9; font-size: 13px; }
-.actorHelp { display: block; margin-top: 3px; color: #617582; font-size: 12px; font-weight: 400; }
 .managerHeader form { display: flex; gap: 10px; align-items: center; }
 .managerHeader input { width: 76px; padding: 8px; border: 1px solid #becad3; border-radius: 3px; }
 .managerHeader button, .tableHeading select { padding: 8px 12px; border: 1px solid #becad3; border-radius: 3px; background: white; color: #173f62; font: inherit; }

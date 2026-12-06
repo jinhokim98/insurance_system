@@ -65,7 +65,7 @@ export default function ProductLayout() {
         {loading && <p role="status" className={styles.loading}>불러오는 중입니다…</p>}
         <Outlet context={{ customerId, customerName, selectCustomer } satisfies CustomerSelection} />
       </main>
-      <footer className={styles.footer}><strong>쿠키보험</strong><p>보험상품 안내 · 계약 관리 · 사고 접수 및 보상</p><small>보험 업무 흐름을 구현한 학습용 프로젝트입니다. 실제 보험 가입 및 지급은 이루어지지 않습니다.</small></footer>
+      <footer className={styles.footer}><strong>쿠키보험</strong><p>보험상품 안내 · 계약 관리 · 사고 접수 및 보상</p></footer>
     </div>
   )
 }

@@ -10,6 +10,5 @@ export default function ManagerSidebar({ active }: { active: 'claims' | 'approva
       <Link to="/manager/approval-lines" aria-current={active === 'approvals' ? 'page' : undefined}>내 결재함</Link>
       <Link to="/products">고객 서비스로 이동 ↗</Link>
     </nav>
-    <small>담당자에게 배정된 접수만 표시됩니다.</small>
   </aside>
 }
