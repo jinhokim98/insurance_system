@@ -42,7 +42,7 @@ export default function ProductLayout() {
       <a href="#main-content" className={styles.skipLink}>본문 바로가기</a>
       <div className={styles.utility}><span>일상을 지키는 든든한 선택</span><Link to="/manager">담당자 업무시스템 ↗</Link></div>
       <header className={styles.header}>
-        <Link to="/products" className={styles.brand}><span className={styles.brandMark}>H</span> 한결보험</Link>
+        <Link to="/products" className={styles.brand}><span className={styles.brandMark}>C</span> 쿠키보험</Link>
         <div className={styles.headerActions}>
           <nav aria-label="주 메뉴" className={styles.nav}>
             <NavLink to="/products">보험상품</NavLink>
@@ -65,7 +65,7 @@ export default function ProductLayout() {
         {loading && <p role="status" className={styles.loading}>불러오는 중입니다…</p>}
         <Outlet context={{ customerId, customerName, selectCustomer } satisfies CustomerSelection} />
       </main>
-      <footer className={styles.footer}><strong>한결보험</strong><p>보험상품 안내 · 계약 관리 · 사고 접수 및 보상</p><small>보험 업무 흐름을 구현한 학습용 프로젝트입니다. 실제 보험 가입 및 지급은 이루어지지 않습니다.</small></footer>
+      <footer className={styles.footer}><strong>쿠키보험</strong><p>보험상품 안내 · 계약 관리 · 사고 접수 및 보상</p><small>보험 업무 흐름을 구현한 학습용 프로젝트입니다. 실제 보험 가입 및 지급은 이루어지지 않습니다.</small></footer>
     </div>
   )
 }

@@ -3,7 +3,7 @@ import styles from './Products.module.css'
 
 export default function ManagerSidebar({ active }: { active: 'claims' | 'approvals' }) {
   return <aside className={styles.sidebar}>
-    <Link className={styles.brand} to="/products"><span className={styles.brandMark}>H</span> 한결보험</Link>
+    <Link className={styles.brand} to="/products"><span className={styles.brandMark}>C</span> 쿠키보험</Link>
     <p>보상 업무시스템</p>
     <nav aria-label="담당자 메뉴">
       <Link to="/manager" aria-current={active === 'claims' ? 'page' : undefined}>접수·심사 관리</Link>
