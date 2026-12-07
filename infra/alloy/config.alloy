@@ -45,6 +45,27 @@ loki.process "backend" {
   forward_to = [loki.write.local.receiver]
 }
 
+// MySQL 데이터 볼륨에 저장되는 Slow Query Log를 별도 라벨로 수집한다.
+// service=mysql 라벨로 백엔드 애플리케이션 로그와 구분해 Grafana에서 조회한다.
+local.file_match "mysql_slow_query" {
+  path_targets = [
+    {
+      __path__ = "/var/lib/mysql/slow-query.log",
+      service  = "mysql",
+      log_type = "slow-query",
+    },
+  ]
+}
+
+loki.source.file "mysql_slow_query" {
+  targets    = local.file_match.mysql_slow_query.targets
+  forward_to = [loki.process.mysql_slow_query.receiver]
+}
+
+loki.process "mysql_slow_query" {
+  forward_to = [loki.write.local.receiver]
+}
+
 loki.write "local" {
   endpoint {
     url = "http://loki:3100/loki/api/v1/push"

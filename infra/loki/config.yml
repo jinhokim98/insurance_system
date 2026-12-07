@@ -23,3 +23,16 @@ schema_config:
 storage_config:
   filesystem:
     directory: /loki/chunks
+
+limits_config:
+  retention_period: 24h
+  max_query_lookback: 24h
+
+compactor:
+  working_directory: /loki/compactor
+  compaction_interval: 10m
+  apply_retention_interval: 1h
+  retention_enabled: true
+  retention_delete_delay: 1h
+  retention_delete_worker_count: 10
+  delete_request_store: filesystem
