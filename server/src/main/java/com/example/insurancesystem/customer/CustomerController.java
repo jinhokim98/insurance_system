@@ -1,5 +1,6 @@
 package com.example.insurancesystem.customer;
 
+import com.example.insurancesystem.customer.dto.CustomerSummary;
 import com.example.insurancesystem.global.exception.ErrorCode;
 import com.example.insurancesystem.global.exception.InsuranceException;
 import org.springframework.http.ResponseEntity;
@@ -20,8 +21,8 @@ public class CustomerController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Customer>> getAllCustomers() {
-        List<Customer> customers = customerRepository.findAll();
+    public ResponseEntity<List<CustomerSummary>> getAllCustomers() {
+        List<CustomerSummary> customers = customerRepository.findAllSummaries();
         return ResponseEntity.ok(customers);
     }
 

@@ -1,5 +1,6 @@
 package com.example.insurancesystem.customer;
 
+import com.example.insurancesystem.customer.dto.CustomerSummary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -15,20 +16,12 @@ public class CustomerRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    public List<Customer> findAll() {
-        String sql = "SELECT id, name, birth_date, gender, license_issued_date FROM customer ORDER BY id ASC";
-        List<Customer> customers = jdbcTemplate.query(
-                sql,
-                (rs, rowNum) -> new Customer(
-                        rs.getLong("id"),
-                        rs.getString("name"),
-                        rs.getObject("birth_date", LocalDate.class),
-                        Gender.valueOf(rs.getString("gender")),
-                        rs.getObject("license_issued_date", LocalDate.class)
-                )
-        );
-
-        return customers;
+    public List<CustomerSummary> findAllSummaries() {
+        String sql = "SELECT id, name FROM customer ORDER BY id ASC";
+        return jdbcTemplate.query(sql, (rs, rowNum) -> new CustomerSummary(
+                rs.getLong("id"),
+                rs.getString("name")
+        ));
     }
 
     public Optional<Customer> findById(Long id) {
