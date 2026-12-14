@@ -6,6 +6,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
+import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterProperties;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -15,9 +17,10 @@ import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @Component
+@Order(SecurityFilterProperties.DEFAULT_FILTER_ORDER - 1)
 public class RequestLoggingFilter extends OncePerRequestFilter {
 
-	private static final String REQUEST_ID = "requestId";
+	public static final String REQUEST_ID = "requestId";
 	private static final String REQUEST_ID_HEADER = "X-Request-Id";
 
 	@Override
@@ -35,6 +38,7 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
 		long startedAt = System.nanoTime();
 
 		MDC.put(REQUEST_ID, requestId);
+		request.setAttribute(REQUEST_ID, requestId);
 		response.setHeader(REQUEST_ID_HEADER, requestId);
 
 		try {
@@ -44,7 +48,7 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
 			long elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt);
 			log.info("request completed method={} uri={} status={} elapsedMs={}",
 					request.getMethod(), request.getRequestURI(), response.getStatus(), elapsedMs);
-			MDC.clear();
+			MDC.remove(REQUEST_ID);
 		}
 	}
 }
