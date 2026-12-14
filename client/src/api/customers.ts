@@ -20,13 +20,13 @@ export interface InsuranceContract {
   premium: number
   status: 'PENDING_PAYMENT' | 'ACTIVE'
 }
-export async function getCustomerSummaries(signal: AbortSignal) {
-  const { data } = await api.get<Customer[]>('/customer', { signal })
-  return data
+export async function getCustomerSummaries(signal: AbortSignal, page = 0, size = 50) {
+  const { data, headers } = await api.get<Customer[]>('/customer', { signal, params: { page, size } })
+  return { customers: data, page, hasNext: headers['x-has-next-page'] === 'true' }
 }
 
 export async function getCustomers(signal: AbortSignal) {
-  const customers = await getCustomerSummaries(signal)
+  const { customers } = await getCustomerSummaries(signal)
   return customers.filter(customer => [1, 2, 3].includes(customer.id))
 }
 

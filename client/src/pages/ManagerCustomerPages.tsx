@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useLoaderData, useParams, useRevalidator } from 'react-router-dom'
-import { getAdminCustomer, type Customer, type CustomerDetail } from '../api/customers'
+import { Link, useLoaderData, useParams, useRevalidator, useSearchParams } from 'react-router-dom'
+import { getAdminCustomer, type getCustomerSummaries, type CustomerDetail } from '../api/customers'
 import ManagerSidebar from './ManagerSidebar'
 import styles from './Products.module.css'
 
@@ -18,14 +18,14 @@ function CustomerWorkspace({ children }: { children: ReactNode }) {
 }
 
 export function ManagerCustomerListPage() {
-  const customers = useLoaderData<Customer[]>()
+  const { customers, page, hasNext } = useLoaderData<Awaited<ReturnType<typeof getCustomerSummaries>>>()
 
   return (
     <CustomerWorkspace>
       <div className={styles.catalogHeading}><h1>고객 조회</h1></div>
       <section className={styles.workTable} aria-label="고객 목록">
         {customers.length === 0 ? (
-          <p className={styles.empty}>등록된 고객이 없습니다.</p>
+          <p className={styles.empty}>{page === 0 ? '등록된 고객이 없습니다.' : '이 페이지에 고객이 없습니다.'}</p>
         ) : (
           <div className={styles.tableScroll}>
             <table>
@@ -36,13 +36,20 @@ export function ManagerCustomerListPage() {
                     <td>#{customer.id}</td>
                     <td>{customer.name}</td>
                     <td>
-                      <Link to={String(customer.id)} aria-label={`${customer.name} 고객 상세 조회`}>상세 조회</Link>
+                      <Link to={`${customer.id}?page=${page}`} aria-label={`${customer.name} 고객 상세 조회`}>상세 조회</Link>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+        )}
+        {(page > 0 || hasNext) && (
+          <nav className={styles.tableHeading} aria-label="고객 목록 페이지">
+            {page > 0 && <Link className={styles.secondaryButton} to={`?page=${page - 1}`}>이전</Link>}
+            <span>{page + 1} 페이지</span>
+            {hasNext && <Link className={styles.secondaryButton} to={`?page=${page + 1}`}>다음</Link>}
+          </nav>
         )}
       </section>
     </CustomerWorkspace>
@@ -133,12 +140,13 @@ function CustomerDetail({ customerId }: { customerId: string }) {
 
 export function ManagerCustomerDetailPage() {
   const { customerId = '' } = useParams()
+  const [searchParams] = useSearchParams()
 
   return (
     <CustomerWorkspace>
       <div className={styles.catalogHeading}>
         <h1>고객 상세</h1>
-        <Link className={styles.secondaryButton} to="/manager/customers">고객 목록</Link>
+        <Link className={styles.secondaryButton} to={`/manager/customers?${searchParams}`}>고객 목록</Link>
       </div>
       {/^[1-9]\d*$/.test(customerId)
         ? <CustomerDetail key={customerId} customerId={customerId} />

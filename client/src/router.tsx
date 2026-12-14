@@ -27,7 +27,10 @@ export const router = createBrowserRouter([
   {
     path: '/manager/customers',
     Component: ManagerCustomerListPage,
-    loader: ({ request }) => getCustomerSummaries(request.signal),
+    loader: ({ request }) => {
+      const page = Number(new URL(request.url).searchParams.get('page') ?? '0')
+      return getCustomerSummaries(request.signal, Number.isInteger(page) && page >= 0 && page <= 2147483647 ? page : 0)
+    },
     ErrorBoundary: ManagerCustomerErrorPage,
     HydrateFallback: () => <p role="status">고객 목록을 불러오는 중입니다…</p>,
   },

@@ -16,12 +16,12 @@ public class CustomerRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    public List<CustomerSummary> findAllSummaries() {
-        String sql = "SELECT id, name FROM customer ORDER BY id ASC";
+    public List<CustomerSummary> findSummaries(int limit, long offset) {
+        String sql = "SELECT id, name FROM customer ORDER BY id ASC LIMIT ? OFFSET ?";
         return jdbcTemplate.query(sql, (rs, rowNum) -> new CustomerSummary(
                 rs.getLong("id"),
                 rs.getString("name")
-        ));
+        ), limit, offset);
     }
 
     public Optional<Customer> findById(Long id) {
