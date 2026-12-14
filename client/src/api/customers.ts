@@ -2,6 +2,12 @@ import axios from 'axios'
 
 const api = axios.create({ baseURL: '/api', timeout: 10000 })
 export interface Customer { id: number; name: string }
+export interface CustomerDetail extends Customer {
+  birthDate: string
+  gender: 'MALE' | 'FEMALE'
+  licenseIssuedDate: string
+}
+
 export interface InsuranceContract {
   id: number
   customerId: number
@@ -14,9 +20,23 @@ export interface InsuranceContract {
   premium: number
   status: 'PENDING_PAYMENT' | 'ACTIVE'
 }
-export async function getCustomers(signal: AbortSignal) {
+export async function getCustomerSummaries(signal: AbortSignal) {
   const { data } = await api.get<Customer[]>('/customer', { signal })
-  return data.filter(customer => [1, 2, 3].includes(customer.id))
+  return data
+}
+
+export async function getCustomers(signal: AbortSignal) {
+  const customers = await getCustomerSummaries(signal)
+  return customers.filter(customer => [1, 2, 3].includes(customer.id))
+}
+
+export async function getAdminCustomer(
+  customerId: string,
+  auth: { username: string; password: string },
+  signal: AbortSignal,
+) {
+  const { data } = await api.get<CustomerDetail>(`/admin/customers/${customerId}`, { auth, signal })
+  return data
 }
 export async function getContracts(customerId: number, signal: AbortSignal) {
   const { data } = await api.get<InsuranceContract[]>(`/customer/${customerId}/contracts`, { signal })

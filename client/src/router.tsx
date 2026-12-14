@@ -14,12 +14,22 @@ import ProductLayout from './pages/ProductLayout'
 import ProductListPage from './pages/ProductListPage'
 import ProductDetailPage from './pages/ProductDetailPage'
 import ProductErrorPage from './pages/ProductErrorPage'
+import { getCustomerSummaries } from './api/customers'
+import { ManagerCustomerDetailPage, ManagerCustomerErrorPage, ManagerCustomerListPage } from './pages/ManagerCustomerPages'
 import { ApprovalDetailPage, ApprovalListPage } from './pages/ApprovalPages'
 
 export const router = createBrowserRouter([
   { path: "/manager", Component: ManagerPage },
   { path: "/manager/approval-lines", Component: ApprovalListPage },
   { path: "/manager/approval-requests/:approvalRequestId", Component: ApprovalDetailPage },
+  {
+    path: '/manager/customers',
+    Component: ManagerCustomerListPage,
+    loader: ({ request }) => getCustomerSummaries(request.signal),
+    ErrorBoundary: ManagerCustomerErrorPage,
+    HydrateFallback: () => <p role="status">고객 목록을 불러오는 중입니다…</p>,
+  },
+  { path: '/manager/customers/:customerId', Component: ManagerCustomerDetailPage },
   {
     path: '/',
     Component: ProductLayout,
