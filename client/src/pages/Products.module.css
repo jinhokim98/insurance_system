@@ -145,6 +145,8 @@
 .managerBody { flex: 1; min-width: 0; }
 .managerHeader { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; background: white; padding: 20px 32px; border-bottom: 1px solid #dfe5e9; font-size: 13px; }
 .managerHeader form { display: flex; gap: 10px; align-items: center; }
+.managerSelection { display: grid; gap: 8px; }
+.managerProfile { color: #435874; }
 .managerHeader input { width: 76px; padding: 8px; border: 1px solid #becad3; border-radius: 3px; }
 .managerHeader button, .tableHeading select { padding: 8px 12px; border: 1px solid #becad3; border-radius: 3px; background: white; color: #173f62; font: inherit; }
 .managerMain { padding: 12px 32px 60px; max-width: 1600px; margin: auto; }

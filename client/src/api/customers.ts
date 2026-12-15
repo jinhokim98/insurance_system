@@ -32,10 +32,10 @@ export async function getCustomers(signal: AbortSignal) {
 
 export async function getAdminCustomer(
   customerId: string,
-  auth: { username: string; password: string },
+  managerId: number,
   signal: AbortSignal,
 ) {
-  const { data } = await api.get<CustomerDetail>(`/admin/customers/${customerId}`, { auth, signal })
+  const { data } = await api.get<CustomerDetail>(`/admin/customers/${customerId}`, { headers: { 'X-Manager-Id': managerId }, signal })
   return data
 }
 export async function getContracts(customerId: number, signal: AbortSignal) {

@@ -2,11 +2,6 @@ import axios from 'axios'
 
 const api = axios.create({ baseURL: '/api/admin/customer-access-audits', timeout: 10000 })
 
-export interface AuditCredentials {
-  username: string
-  password: string
-}
-
 export interface AuditSearch {
   date: string
   customerId?: string
@@ -25,16 +20,16 @@ export interface CustomerAccessAudit {
   reason: 'INSUFFICIENT_ROLE' | null
 }
 
-export async function getCustomerAccessAudits(params: AuditSearch, auth: AuditCredentials, signal: AbortSignal) {
-  const { data } = await api.get<CustomerAccessAudit[]>('', { params, auth, signal })
+export async function getCustomerAccessAudits(params: AuditSearch, managerId: number, signal: AbortSignal) {
+  const { data } = await api.get<CustomerAccessAudit[]>('', { params, signal, headers: { 'X-Manager-Id': managerId } })
   return data
 }
 
-export async function getCustomerAccessAudit(id: number, auth: AuditCredentials, signal: AbortSignal) {
-  const { data } = await api.get<CustomerAccessAudit>(`/${id}`, { auth, signal })
+export async function getCustomerAccessAudit(id: number, managerId: number, signal: AbortSignal) {
+  const { data } = await api.get<CustomerAccessAudit>(`/${id}`, { signal, headers: { 'X-Manager-Id': managerId } })
   return data
 }
 
-export async function resetCustomerAccessAudits(auth: AuditCredentials, signal: AbortSignal) {
-  await api.delete('', { auth, signal, headers: { 'X-Audit-Reset': 'true' } })
+export async function resetCustomerAccessAudits(managerId: number, signal: AbortSignal) {
+  await api.delete('', { signal, headers: { 'X-Manager-Id': managerId, 'X-Audit-Reset': 'true' } })
 }

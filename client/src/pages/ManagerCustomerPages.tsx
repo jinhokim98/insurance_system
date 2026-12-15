@@ -1,8 +1,10 @@
 import axios from 'axios'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLoaderData, useParams, useRevalidator, useSearchParams } from 'react-router-dom'
 import { getAdminCustomer, type getCustomerSummaries, type CustomerDetail } from '../api/customers'
+import { useManager } from '../contexts/ManagerContext'
 import ManagerSidebar from './ManagerSidebar'
+import ManagerWorkHeader from './ManagerWorkHeader'
 import styles from './Products.module.css'
 
 function CustomerWorkspace({ children }: { children: ReactNode }) {
@@ -10,7 +12,7 @@ function CustomerWorkspace({ children }: { children: ReactNode }) {
     <div className={`${styles.app} ${styles.managerApp}`}>
       <ManagerSidebar active="customers" />
       <div className={styles.managerBody}>
-        <header className={styles.managerHeader}><strong>보상관리 / 고객 조회</strong></header>
+        <ManagerWorkHeader title="고객 조회" />
         <main id="manager-main" className={styles.managerMain}>{children}</main>
       </div>
     </div>
@@ -70,7 +72,7 @@ export function ManagerCustomerErrorPage() {
   )
 }
 
-function CustomerDetail({ customerId }: { customerId: string }) {
+function CustomerDetail({ customerId, managerId }: { customerId: string; managerId: number }) {
   const [customer, setCustomer] = useState<CustomerDetail>()
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
@@ -78,28 +80,20 @@ function CustomerDetail({ customerId }: { customerId: string }) {
 
   useEffect(() => () => request.current?.abort(), [])
 
-  async function readCustomer(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function readCustomer() {
     if (request.current) return
-
-    const form = event.currentTarget
-    const credentials = new FormData(form)
-    const username = String(credentials.get('username') ?? '').trim()
-    const password = String(credentials.get('password') ?? '')
-    if (!username || !password) return
 
     const controller = new AbortController()
     request.current = controller
-    form.reset()
     setError('')
     setPending(true)
     try {
-      const detail = await getAdminCustomer(customerId, { username, password }, controller.signal)
+      const detail = await getAdminCustomer(customerId, managerId, controller.signal)
       if (!controller.signal.aborted) setCustomer(detail)
     } catch (error) {
       if (controller.signal.aborted) return
       const status = axios.isAxiosError(error) ? error.response?.status : undefined
-      if (status === 401) setError('계정 또는 비밀번호를 확인해 주세요.')
+      if (status === 400) setError('현재 업무자 또는 고객 번호를 확인해 주세요.')
       else if (status === 403) setError('고객 상세 정보를 열람할 권한이 없습니다.')
       else if (status === 404) setError('고객을 찾을 수 없습니다.')
       else setError('고객 상세 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.')
@@ -124,22 +118,18 @@ function CustomerDetail({ customerId }: { customerId: string }) {
   }
 
   return (
-    <form className={styles.workPanel} onSubmit={readCustomer} aria-busy={pending}>
-      <fieldset className={styles.formFields} disabled={pending}>
-        <legend>담당자 계정 확인</legend>
-        <label htmlFor="customer-reviewer-username">계정</label>
-        <input id="customer-reviewer-username" name="username" autoComplete="username" required />
-        <label htmlFor="customer-reviewer-password">비밀번호</label>
-        <input id="customer-reviewer-password" name="password" type="password" autoComplete="current-password" required />
-        <button className={styles.button} type="submit">{pending ? '조회 중…' : '고객 상세 열람'}</button>
-      </fieldset>
+    <section className={styles.workPanel} aria-busy={pending}>
+      <button className={styles.button} type="button" disabled={pending} onClick={() => void readCustomer()}>
+        {pending ? '조회 중…' : '고객 상세 열람'}
+      </button>
       {error && <p className={styles.formError} role="alert">{error}</p>}
-    </form>
+    </section>
   )
 }
 
 export function ManagerCustomerDetailPage() {
   const { customerId = '' } = useParams()
+  const { managerId } = useManager()
   const [searchParams] = useSearchParams()
 
   return (
@@ -149,7 +139,7 @@ export function ManagerCustomerDetailPage() {
         <Link className={styles.secondaryButton} to={`/manager/customers?${searchParams}`}>고객 목록</Link>
       </div>
       {/^[1-9]\d*$/.test(customerId)
-        ? <CustomerDetail key={customerId} customerId={customerId} />
+        ? <CustomerDetail key={`${customerId}-${managerId}`} customerId={customerId} managerId={managerId} />
         : <p role="alert">고객 번호가 올바르지 않습니다.</p>}
     </CustomerWorkspace>
   )

@@ -6,6 +6,8 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,16 +22,11 @@ public class ManagerRepositoryImpl implements ManagerRepository {
 	@Override
 	public Optional<Manager> findById(long managerId) {
 		String sql = """
-				SELECT id, department, title FROM manager WHERE id = ?;
+				SELECT id, department, title, clearance_level FROM manager WHERE id = ?;
 				""";
 
 		List<Manager> managers = jdbcTemplate.query(sql,
-				(rs, rowNum) -> new Manager(
-						rs.getLong("id"),
-						rs.getString("department"),
-						ManagerTitle.valueOf(rs.getString("title"))
-				)
-				, managerId);
+				this::mapManager, managerId);
 
 		return managers.stream().findFirst();
 	}
@@ -37,7 +34,7 @@ public class ManagerRepositoryImpl implements ManagerRepository {
 	@Override
 	public Optional<Manager> findByTitle(ManagerTitle title) {
 		String sql = """
-				SELECT id, department, title
+				SELECT id, department, title, clearance_level
 				FROM manager
 				WHERE title = ?
 				ORDER BY id
@@ -45,11 +42,7 @@ public class ManagerRepositoryImpl implements ManagerRepository {
 				""";
 
 		return jdbcTemplate.query(sql,
-				(rs, rowNum) -> new Manager(
-						rs.getLong("id"),
-						rs.getString("department"),
-						ManagerTitle.valueOf(rs.getString("title"))
-				),
+				this::mapManager,
 				title.name()
 		).stream().findFirst();
 	}
@@ -81,7 +74,7 @@ public class ManagerRepositoryImpl implements ManagerRepository {
 		// 매니저를 어떻게 관리해야 담당한게 적은 유저를 알 수 있을까?
 		// 사내 접수 내역 조회 -> 접수된 것 안에서 매니저 별로 담당 수를 집계 후 적은 순으로 정렬하여 내보내줌.
 		String sql = """
-				SELECT m.id, m.department, m.title
+				SELECT m.id, m.department, m.title, m.clearance_level
 				FROM manager m
 				LEFT JOIN receipt r
 					ON r.manager_id = m.id
@@ -92,13 +85,16 @@ public class ManagerRepositoryImpl implements ManagerRepository {
 				""";
 
 		return jdbcTemplate.query(sql,
-				(rs, rowNum) -> new Manager(
-						rs.getLong("id"),
-						rs.getString("department"),
-						ManagerTitle.valueOf(rs.getString("title"))
-				)
+				this::mapManager
 		).stream().findFirst();
 	}
 
-
+	private Manager mapManager(ResultSet row, int rowNumber) throws SQLException {
+		return new Manager(
+				row.getLong("id"),
+				row.getString("department"),
+				ManagerTitle.valueOf(row.getString("title")),
+				ManagerClearanceLevel.valueOf(row.getString("clearance_level"))
+		);
+	}
 }

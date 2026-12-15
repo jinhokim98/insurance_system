@@ -4,11 +4,12 @@ import {
   getCustomerAccessAudit,
   getCustomerAccessAudits,
   resetCustomerAccessAudits,
-  type AuditCredentials,
   type AuditSearch,
   type CustomerAccessAudit,
 } from '../api/customerAccessAudits'
+import { useManager } from '../contexts/ManagerContext'
 import ManagerSidebar from './ManagerSidebar'
+import ManagerWorkHeader from './ManagerWorkHeader'
 import styles from './Products.module.css'
 
 const pageSize = 30
@@ -36,7 +37,7 @@ function AuditDetail({ audit }: { audit: CustomerAccessAudit }) {
       <h2 id="audit-detail-heading">열람 기록 #{audit.id}</h2>
       <dl className={styles.facts}>
         <div><dt>시각</dt><dd>{dateFormat.format(new Date(audit.occurredAt))}</dd></div>
-        <div><dt>담당자 계정</dt><dd>{audit.actorUsername}</dd></div>
+        <div><dt>담당자</dt><dd>{audit.actorUsername}</dd></div>
         <div><dt>고객 ID</dt><dd>{audit.targetCustomerId ?? '확인 불가'}</dd></div>
         <div><dt>행위</dt><dd>고객 상세 조회</dd></div>
         <div><dt>결과</dt><dd>{outcomeLabels[audit.outcome]}</dd></div>
@@ -48,10 +49,13 @@ function AuditDetail({ audit }: { audit: CustomerAccessAudit }) {
 }
 
 export default function ManagerCustomerAccessAuditPage() {
+  const { managerId } = useManager()
+  return <AuditWorkspace key={managerId} managerId={managerId} />
+}
+
+function AuditWorkspace({ managerId }: { managerId: number }) {
   const [date, setDate] = useState(todayInKorea)
   const [customerId, setCustomerId] = useState('')
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
   const [result, setResult] = useState<{ search: AuditSearch; rows: CustomerAccessAudit[] }>()
   const [detail, setDetail] = useState<CustomerAccessAudit>()
   const [busy, setBusy] = useState('')
@@ -63,26 +67,21 @@ export default function ManagerCustomerAccessAuditPage() {
 
   async function run(
     label: string,
-    operation: (auth: AuditCredentials, signal: AbortSignal) => Promise<void>,
+    operation: (signal: AbortSignal) => Promise<void>,
     isReset = false,
   ) {
     if (request.current) return
     setError('')
     setNotice('')
-    if (!username.trim() || !password) {
-      setError('감사 담당자 계정과 비밀번호를 입력해 주세요.')
-      return
-    }
-
     const controller = new AbortController()
     request.current = controller
     setBusy(label)
     try {
-      await operation({ username: username.trim(), password }, controller.signal)
+      await operation(controller.signal)
     } catch (failure) {
       if (controller.signal.aborted) return
       const status = axios.isAxiosError(failure) ? failure.response?.status : undefined
-      if (status === 401) setError('계정 또는 비밀번호를 확인해 주세요.')
+      if (status === 400) setError('현재 업무자와 조회 조건을 확인해 주세요.')
       else if (status === 403) setError(isReset
         ? '전체 삭제에는 local 프로필과 감사 담당자 권한이 필요합니다.'
         : '열람내역을 조회할 권한이 없습니다.')
@@ -95,9 +94,9 @@ export default function ManagerCustomerAccessAuditPage() {
   }
 
   async function search(criteria: AuditSearch) {
-    await run('열람내역 조회 중…', async (auth, signal) => {
+    await run('열람내역 조회 중…', async (signal) => {
       setDetail(undefined)
-      const rows = await getCustomerAccessAudits(criteria, auth, signal)
+      const rows = await getCustomerAccessAudits(criteria, managerId, signal)
       if (!signal.aborted) setResult({ search: criteria, rows })
     })
   }
@@ -110,17 +109,17 @@ export default function ManagerCustomerAccessAuditPage() {
   }
 
   function selectAudit(id: number) {
-    void run('상세 기록 조회 중…', async (auth, signal) => {
+    void run('상세 기록 조회 중…', async (signal) => {
       setDetail(undefined)
-      const audit = await getCustomerAccessAudit(id, auth, signal)
+      const audit = await getCustomerAccessAudit(id, managerId, signal)
       if (!signal.aborted) setDetail(audit)
     })
   }
 
   function reset() {
     if (!window.confirm('조회 조건과 관계없이 고객정보 열람내역을 모두 삭제할까요?')) return
-    void run('열람내역 삭제 중…', async (auth, signal) => {
-      await resetCustomerAccessAudits(auth, signal)
+    void run('열람내역 삭제 중…', async (signal) => {
+      await resetCustomerAccessAudits(managerId, signal)
       if (signal.aborted) return
       setResult(undefined)
       setDetail(undefined)
@@ -132,7 +131,7 @@ export default function ManagerCustomerAccessAuditPage() {
     <div className={`${styles.app} ${styles.managerApp}`}>
       <ManagerSidebar active="customer-audits" />
       <div className={styles.managerBody}>
-        <header className={styles.managerHeader}><strong>보상관리 / 고객정보 열람내역</strong></header>
+        <ManagerWorkHeader title="고객정보 열람내역" />
         <main id="manager-main" className={styles.managerMain} aria-busy={Boolean(busy)}>
           <div className={styles.catalogHeading}><h1>고객정보 열람내역</h1></div>
           <form className={styles.workPanel} onSubmit={submitSearch}>
@@ -143,12 +142,6 @@ export default function ManagerCustomerAccessAuditPage() {
               <label htmlFor="audit-customer-id">고객 ID (선택)</label>
               <input id="audit-customer-id" inputMode="numeric" pattern="[1-9][0-9]*" value={customerId}
                 onChange={event => setCustomerId(event.target.value)} />
-              <label htmlFor="audit-username">감사 담당자 계정</label>
-              <input id="audit-username" autoComplete="username" value={username}
-                onChange={event => setUsername(event.target.value)} required />
-              <label htmlFor="audit-password">비밀번호</label>
-              <input id="audit-password" type="password" autoComplete="current-password" value={password}
-                onChange={event => setPassword(event.target.value)} required />
               <div className={styles.actionRow}>
                 <button className={styles.button} type="submit">조회</button>
                 <button className={styles.secondaryButton} type="button" onClick={reset}>
