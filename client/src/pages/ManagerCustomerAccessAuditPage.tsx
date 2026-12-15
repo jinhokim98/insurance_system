@@ -11,6 +11,7 @@ import { useManager } from '../contexts/ManagerContext'
 import ManagerSidebar from './ManagerSidebar'
 import ManagerWorkHeader from './ManagerWorkHeader'
 import styles from './Products.module.css'
+import auditStyles from './ManagerCustomerAccessAuditPage.module.css'
 
 const pageSize = 30
 const dateFormat = new Intl.DateTimeFormat('ko-KR', {
@@ -19,17 +20,6 @@ const dateFormat = new Intl.DateTimeFormat('ko-KR', {
   timeStyle: 'medium',
 })
 const outcomeLabels = { SUCCESS: '열람 성공', DENIED: '접근 거부' }
-
-function todayInKorea() {
-  const parts = new Intl.DateTimeFormat('en', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts()
-  const value = (type: string) => parts.find(part => part.type === type)?.value
-  return `${value('year')}-${value('month')}-${value('day')}`
-}
 
 function AuditDetail({ audit }: { audit: CustomerAccessAudit }) {
   return (
@@ -54,16 +44,28 @@ export default function ManagerCustomerAccessAuditPage() {
 }
 
 function AuditWorkspace({ managerId }: { managerId: number }) {
-  const [date, setDate] = useState(todayInKorea)
+  const [date, setDate] = useState('')
+  const [actorUsername, setActorUsername] = useState('')
   const [customerId, setCustomerId] = useState('')
   const [result, setResult] = useState<{ search: AuditSearch; rows: CustomerAccessAudit[] }>()
   const [detail, setDetail] = useState<CustomerAccessAudit>()
-  const [busy, setBusy] = useState('')
+  const [busy, setBusy] = useState('열람내역 조회 중…')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const request = useRef<AbortController | null>(null)
 
-  useEffect(() => () => request.current?.abort(), [])
+  useEffect(() => {
+    const controller = new AbortController()
+    request.current = controller
+    const criteria = { page: 0, size: pageSize }
+    getCustomerAccessAudits(criteria, managerId, controller.signal)
+      .then(rows => { if (!controller.signal.aborted) setResult({ search: criteria, rows }) })
+      .catch(() => { if (!controller.signal.aborted) setError('열람내역을 불러오지 못했습니다. 다시 조회해 주세요.') })
+      .finally(() => {
+        if (!controller.signal.aborted) { request.current = null; setBusy('') }
+      })
+    return () => { controller.abort(); request.current?.abort() }
+  }, [managerId])
 
   async function run(
     label: string,
@@ -105,7 +107,7 @@ function AuditWorkspace({ managerId }: { managerId: number }) {
     event.preventDefault()
     setResult(undefined)
     setDetail(undefined)
-    void search({ date, customerId: customerId.trim() || undefined, page: 0, size: pageSize })
+    void search({ date: date || undefined, actorUsername: actorUsername.trim() || undefined, customerId: customerId.trim() || undefined, page: 0, size: pageSize })
   }
 
   function selectAudit(id: number) {
@@ -121,7 +123,7 @@ function AuditWorkspace({ managerId }: { managerId: number }) {
     void run('열람내역 삭제 중…', async (signal) => {
       await resetCustomerAccessAudits(managerId, signal)
       if (signal.aborted) return
-      setResult(undefined)
+      setResult({ search: { page: 0, size: pageSize }, rows: [] })
       setDetail(undefined)
       setNotice('고객정보 열람내역을 모두 삭제했습니다.')
     }, true)
@@ -134,30 +136,42 @@ function AuditWorkspace({ managerId }: { managerId: number }) {
         <ManagerWorkHeader title="고객정보 열람내역" />
         <main id="manager-main" className={styles.managerMain} aria-busy={Boolean(busy)}>
           <div className={styles.catalogHeading}><h1>고객정보 열람내역</h1></div>
+          <div className={auditStyles.workspace}>
+          <section className={auditStyles.filters} aria-label="조회 필터">
           <form className={styles.workPanel} onSubmit={submitSearch}>
             <fieldset className={styles.formFields} disabled={Boolean(busy)}>
               <legend>조회 조건</legend>
               <label htmlFor="audit-date">날짜 (한국 시간)</label>
-              <input id="audit-date" type="date" value={date} onChange={event => setDate(event.target.value)} required />
+              <input id="audit-date" type="date" value={date} onChange={event => setDate(event.target.value)} />
+              <label htmlFor="audit-actor">업무 담당자 (선택)</label>
+              <input id="audit-actor" placeholder="예: manager:2" value={actorUsername}
+                onChange={event => setActorUsername(event.target.value)} />
               <label htmlFor="audit-customer-id">고객 ID (선택)</label>
               <input id="audit-customer-id" inputMode="numeric" pattern="[1-9][0-9]*" value={customerId}
                 onChange={event => setCustomerId(event.target.value)} />
-              <div className={styles.actionRow}>
+              <div className={auditStyles.actions}>
                 <button className={styles.button} type="submit">조회</button>
-                <button className={styles.secondaryButton} type="button" onClick={reset}>
-                  전체 삭제 (테스트용)
-                </button>
+                <button className={styles.secondaryButton} type="button" onClick={() => {
+                  setDate(''); setActorUsername(''); setCustomerId('')
+                  void search({ page: 0, size: pageSize })
+                }}>필터 초기화</button>
+
               </div>
             </fieldset>
           </form>
+          </section>
+          <div className={auditStyles.results}>
           {busy && <p role="status">{busy}</p>}
           {error && <p className={styles.formError} role="alert">{error}</p>}
           {notice && <p role="status">{notice}</p>}
           {result && (
-            <div className={styles.workGrid}>
+            <div className={auditStyles.resultStack}>
               <section className={styles.workTable} aria-label="고객정보 열람내역 목록">
                 <div className={styles.tableHeading}>
-                  <h2>{result.search.date} 열람내역{result.search.customerId && ` · 고객 #${result.search.customerId}`}</h2>
+                  <h2>{result.search.date || '전체'} 열람내역{result.search.actorUsername && ` · ${result.search.actorUsername}`}{result.search.customerId && ` · 고객 #${result.search.customerId}`}</h2>
+                  <div className={auditStyles.tableActions}><small>최신순</small>                <button className={styles.secondaryButton} type="button" disabled={Boolean(busy)} onClick={reset}>
+                  전체 삭제 (테스트용)
+                </button></div>
                 </div>
                 {result.rows.length === 0 ? <p className={styles.empty}>조회된 열람 기록이 없습니다.</p> : (
                   <div className={styles.tableScroll}>
@@ -189,6 +203,8 @@ function AuditWorkspace({ managerId }: { managerId: number }) {
               {detail && <AuditDetail audit={detail} />}
             </div>
           )}
+          </div>
+          </div>
         </main>
       </div>
     </div>

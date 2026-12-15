@@ -26,15 +26,16 @@ public class CustomerAccessAuditController {
 
 	@GetMapping
 	public List<CustomerAccessAudit> findByDate(
-			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
 			@RequestParam(required = false) Long customerId,
+			@RequestParam(required = false) String actorUsername,
 			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "50") int size
 	) {
 		if (page < 0 || size < 1 || size > 100 || (customerId != null && customerId <= 0)) {
 			throw new InsuranceException(ErrorCode.INVALID_REQUEST_FORMAT);
 		}
-		return auditService.findByDate(date, customerId, page, size);
+		return auditService.findByDate(date, customerId, actorUsername == null || actorUsername.isBlank() ? null : actorUsername.trim(), page, size);
 	}
 
 	@GetMapping("/{id}")

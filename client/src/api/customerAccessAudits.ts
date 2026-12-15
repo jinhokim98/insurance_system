@@ -3,7 +3,8 @@ import axios from 'axios'
 const api = axios.create({ baseURL: '/api/admin/customer-access-audits', timeout: 10000 })
 
 export interface AuditSearch {
-  date: string
+  date?: string
+  actorUsername?: string
   customerId?: string
   page: number
   size: number

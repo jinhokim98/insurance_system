@@ -42,12 +42,19 @@ public class CustomerAccessAuditRepositoryImpl implements CustomerAccessAuditRep
 	}
 
 	@Override
-	public List<CustomerAccessAudit> findByPeriod(Instant from, Instant to, Long customerId,
+	public List<CustomerAccessAudit> findByPeriod(Instant from, Instant to, Long customerId, String actorUsername,
 			int limit, long offset) {
-		String sql = SELECT_AUDITS + "WHERE occurred_at >= ? AND occurred_at < ?\n";
+		String sql = SELECT_AUDITS + "WHERE 1 = 1\n";
 		List<Object> parameters = new ArrayList<>();
-		parameters.add(Timestamp.from(from));
-		parameters.add(Timestamp.from(to));
+		if (from != null && to != null) {
+			sql += "AND occurred_at >= ? AND occurred_at < ?\n";
+			parameters.add(Timestamp.from(from));
+			parameters.add(Timestamp.from(to));
+		}
+		if (actorUsername != null) {
+			sql += "AND actor_username = ?\n";
+			parameters.add(actorUsername);
+		}
 		if (customerId != null) {
 			sql += "AND target_customer_id = ?\n";
 			parameters.add(customerId);

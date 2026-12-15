@@ -48,11 +48,11 @@ public class CustomerAccessAuditServiceImpl implements CustomerAccessAuditServic
 	}
 
 	@Override
-	public List<CustomerAccessAudit> findByDate(LocalDate date, Long customerId, int page, int size) {
+	public List<CustomerAccessAudit> findByDate(LocalDate date, Long customerId, String actorUsername, int page, int size) {
 		return customerAccessAuditRepository.findByPeriod(
-				date.atStartOfDay(AUDIT_DATE_ZONE).toInstant(),
-				date.plusDays(1).atStartOfDay(AUDIT_DATE_ZONE).toInstant(),
-				customerId, size, (long) page * size);
+				date == null ? null : date.atStartOfDay(AUDIT_DATE_ZONE).toInstant(),
+				date == null ? null : date.plusDays(1).atStartOfDay(AUDIT_DATE_ZONE).toInstant(),
+				customerId, actorUsername, size, (long) page * size);
 	}
 
 	@Override

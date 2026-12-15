@@ -9,7 +9,7 @@ public interface CustomerAccessAuditService {
 
 	void recordReadDenied(String actorUsername, Long requestedCustomerId, String requestId);
 
-	List<CustomerAccessAudit> findByDate(LocalDate date, Long customerId, int page, int size);
+	List<CustomerAccessAudit> findByDate(LocalDate date, Long customerId, String actorUsername, int page, int size);
 
 	Optional<CustomerAccessAudit> findById(long id);
 
