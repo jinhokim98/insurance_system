@@ -1,12 +1,22 @@
 import axios from 'axios'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { getSystemManagers, updateManagerAssignment, type ManagerAssignment, type ManagerListPage } from '../api/managers'
+import { getSystemManagers, updateManagerAssignment, type ManagerAssignment, type ManagerListPage, type ManagerTitle } from '../api/managers'
 import { useManager } from '../contexts/ManagerContext'
 import ManagerSidebar from './ManagerSidebar'
 import ManagerWorkHeader from './ManagerWorkHeader'
 import styles from './Products.module.css'
 
 const gradeLabels = { GRADE_1: '1급', GRADE_2: '2급', GRADE_3: '3급' }
+
+const titleLabels: Record<ManagerTitle, string> = {
+  UNASSIGNED: '미발령',
+  CLAIMS_ADJUSTER: '보상 담당자',
+  CLAIMS_TEAM_LEADER: '보상팀장',
+  CLAIMS_MANAGER: '보상부서장',
+  PAYOUT_AUTHORIZER: '보험금 지급 승인권자',
+  COMPLIANCE_AUDITOR: '준법·감사 담당자',
+  SYSTEM_ADMIN: '시스템관리자',
+}
 
 function requestError(failure: unknown, fallback: string) {
   const status = axios.isAxiosError(failure) ? failure.response?.status : undefined
@@ -22,6 +32,7 @@ function AssignmentEditor({ actorId, manager, onSaved }: {
   onSaved: (updated: ManagerAssignment) => void
 }) {
   const [department, setDepartment] = useState(manager.department)
+  const [title, setTitle] = useState(manager.title)
   const [clearanceLevel, setClearanceLevel] = useState(manager.clearanceLevel)
   const [saving, setSaving] = useState(false)
   const [feedback, setFeedback] = useState<{ message: string; error: boolean }>()
@@ -38,12 +49,15 @@ function AssignmentEditor({ actorId, manager, onSaved }: {
       return
     }
 
+    if (actorId === manager.id && title !== 'SYSTEM_ADMIN'
+      && !window.confirm('자신의 직책을 변경하면 시스템관리 접근 권한이 사라집니다. 저장할까요?')) return
+
     const request = new AbortController()
     active.current = request
     setSaving(true)
     setFeedback(undefined)
     try {
-      const assignment = { department: trimmedDepartment, clearanceLevel }
+      const assignment = { department: trimmedDepartment, clearanceLevel, title }
       await updateManagerAssignment(actorId, manager.id, assignment, request.signal)
       if (request.signal.aborted) return
       setDepartment(trimmedDepartment)
@@ -62,11 +76,14 @@ function AssignmentEditor({ actorId, manager, onSaved }: {
   return (
     <form className={styles.workPanel} onSubmit={save} aria-busy={saving}>
       <h2>담당자 #{manager.id} 설정</h2>
-      <p>{manager.title}</p>
       <fieldset className={styles.formFields} disabled={saving}>
         <label htmlFor="system-manager-department">부서</label>
         <input id="system-manager-department" required maxLength={100} value={department}
           onChange={event => setDepartment(event.target.value)} />
+        <label htmlFor="system-manager-title">직책</label>
+        <select id="system-manager-title" value={title} onChange={event => setTitle(event.target.value as ManagerTitle)}>
+          {Object.entries(titleLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+        </select>
         <label htmlFor="system-manager-clearance">인가등급</label>
         <select id="system-manager-clearance" value={clearanceLevel}
           onChange={event => setClearanceLevel(event.target.value as ManagerAssignment['clearanceLevel'])}>
@@ -106,7 +123,15 @@ function ManagerDirectory({ actorId, onSelfUpdated }: { actorId: number; onSelfU
   }
 
   function showSaved(updated: ManagerAssignment) {
-    if (updated.id === actorId) onSelfUpdated()
+    if (updated.id === actorId) {
+      onSelfUpdated()
+      if (updated.title !== 'SYSTEM_ADMIN') {
+        setPage(undefined)
+        setSelection(undefined)
+        setError('직책이 변경되어 시스템관리 접근 권한이 사라졌습니다.')
+        return
+      }
+    }
     setPage(current => current && {
       ...current,
       managers: current.managers.map(manager => manager.id === updated.id ? updated : manager),
@@ -141,7 +166,7 @@ function ManagerDirectory({ actorId, onSelfUpdated }: { actorId: number; onSelfU
                   <td><button type="button" aria-pressed={manager.id === selection}
                     onClick={() => setSelection(manager.id)}>#{manager.id} 수정</button></td>
                   <td>{manager.department}</td>
-                  <td>{manager.title}</td>
+                  <td>{titleLabels[manager.title]}</td>
                   <td>{gradeLabels[manager.clearanceLevel]}</td>
                 </tr>
               ))}

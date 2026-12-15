@@ -14,5 +14,5 @@ public interface ManagerRepository {
 
 	List<Manager> findPage(long afterId, int limit);
 
-	boolean updateAssignment(long managerId, String department, ManagerClearanceLevel clearanceLevel);
+	boolean updateAssignment(long managerId, String department, ManagerClearanceLevel clearanceLevel, ManagerTitle title);
 }

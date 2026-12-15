@@ -103,13 +103,13 @@ public class ManagerRepositoryImpl implements ManagerRepository {
 	}
 
 	@Override
-	public boolean updateAssignment(long managerId, String department, ManagerClearanceLevel clearanceLevel) {
+	public boolean updateAssignment(long managerId, String department, ManagerClearanceLevel clearanceLevel, ManagerTitle title) {
 		String sql = """
 				UPDATE manager
-				SET department = ?, clearance_level = ?
+				SET department = ?, clearance_level = ?, title = ?
 				WHERE id = ?
 				""";
-		int updatedRows = jdbcTemplate.update(sql, department, clearanceLevel.name(), managerId);
+		int updatedRows = jdbcTemplate.update(sql, department, clearanceLevel.name(), title.name(), managerId);
 		return updatedRows > 0 || findById(managerId).isPresent();
 	}
 

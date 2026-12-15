@@ -45,22 +45,22 @@ public class SystemManagerController {
 		}
 		String department = update.department() == null ? "" : update.department().strip();
 		if (department.isEmpty() || department.codePointCount(0, department.length()) > 100
-				|| update.clearanceLevel() == null) {
+				|| update.clearanceLevel() == null || update.title() == null) {
 			throw new InsuranceException(ErrorCode.INVALID_REQUEST_FORMAT);
 		}
-		if (!managerRepository.updateAssignment(managerId, department, update.clearanceLevel())) {
+		if (!managerRepository.updateAssignment(managerId, department, update.clearanceLevel(), update.title())) {
 			throw new InsuranceException(ErrorCode.MANAGER_NOT_FOUND);
 		}
 	}
 
-	public record AssignmentUpdate(String department, ManagerClearanceLevel clearanceLevel) {}
+	public record AssignmentUpdate(String department, ManagerClearanceLevel clearanceLevel, ManagerTitle title) {}
 
 	public record ManagerPage(List<ManagerRow> managers, Long nextAfterId) {}
 
-	public record ManagerRow(long id, String department, String title, ManagerClearanceLevel clearanceLevel) {
+	public record ManagerRow(long id, String department, ManagerTitle title, ManagerClearanceLevel clearanceLevel) {
 		static ManagerRow from(Manager manager) {
 			return new ManagerRow(manager.getId(), manager.getDepartment(),
-					manager.getTitle().getDisplayName(), manager.getClearanceLevel());
+					manager.getTitle(), manager.getClearanceLevel());
 		}
 	}
 }

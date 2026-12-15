@@ -12,7 +12,18 @@ export async function getManagerProfile(managerId: number, signal: AbortSignal) 
   return data
 }
 
-export interface ManagerAssignment extends ManagerProfile {
+export type ManagerTitle =
+  | 'UNASSIGNED'
+  | 'CLAIMS_ADJUSTER'
+  | 'CLAIMS_TEAM_LEADER'
+  | 'CLAIMS_MANAGER'
+  | 'PAYOUT_AUTHORIZER'
+  | 'COMPLIANCE_AUDITOR'
+  | 'SYSTEM_ADMIN'
+
+export interface ManagerAssignment {
+  title: ManagerTitle
+  clearanceLevel: ManagerProfile['clearanceLevel']
   id: number
   department: string
 }
@@ -36,7 +47,7 @@ export async function getSystemManagers(actorId: number, afterId: number, signal
 export async function updateManagerAssignment(
   actorId: number,
   managerId: number,
-  assignment: Pick<ManagerAssignment, 'department' | 'clearanceLevel'>,
+  assignment: Pick<ManagerAssignment, 'department' | 'clearanceLevel' | 'title'>,
   signal: AbortSignal,
 ) {
   await systemApi.patch(`/${managerId}`, assignment, {
