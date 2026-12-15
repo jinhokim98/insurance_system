@@ -3,11 +3,14 @@ package com.example.insurancesystem.customer.audit;
 import com.example.insurancesystem.global.exception.ErrorCode;
 import com.example.insurancesystem.global.exception.InsuranceException;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
@@ -16,6 +19,7 @@ import java.util.List;
 @RestController
 @RequestMapping(CustomerAccessAuditController.PATH)
 public class CustomerAccessAuditController {
+	static final String RESET_HEADER = "X-Audit-Reset";
 	public static final String PATH = "/api/admin/customer-access-audits";
 
 	private final CustomerAccessAuditService auditService;
@@ -44,5 +48,11 @@ public class CustomerAccessAuditController {
 			throw new InsuranceException(ErrorCode.INVALID_REQUEST_ID);
 		}
 		return ResponseEntity.of(auditService.findById(id));
+	}
+
+	@DeleteMapping(headers = RESET_HEADER + "=true")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void deleteAll() {
+		auditService.deleteAll();
 	}
 }

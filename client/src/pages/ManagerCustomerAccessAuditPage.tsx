@@ -85,7 +85,7 @@ function AuditWorkspace({ managerId }: { managerId: number }) {
       const status = axios.isAxiosError(failure) ? failure.response?.status : undefined
       if (status === 400) setError('현재 업무자와 조회 조건을 확인해 주세요.')
       else if (status === 403) setError(isReset
-        ? '전체 삭제에는 local 프로필과 감사 담당자 권한이 필요합니다.'
+        ? '전체 삭제에는 감사 담당자 권한이 필요합니다.'
         : '열람내역을 조회할 권한이 없습니다.')
       else if (status === 404) setError('열람 기록을 찾을 수 없습니다. 목록을 다시 조회해 주세요.')
       else setError('요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.')

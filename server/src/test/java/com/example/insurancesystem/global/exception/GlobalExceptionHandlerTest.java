@@ -1,5 +1,6 @@
 package com.example.insurancesystem.global.exception;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -8,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class GlobalExceptionHandlerTest {
 
-	private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
+	private final GlobalExceptionHandler handler = new GlobalExceptionHandler(new SimpleMeterRegistry());
 
 	@Test
 	void 업무예외는_정의한_상태코드와_오류코드로_응답한다() {
