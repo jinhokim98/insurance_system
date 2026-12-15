@@ -1,4 +1,5 @@
 import ManagerPage from './pages/ManagerPage'
+import SystemManagersPage from './pages/SystemManagersPage'
 import ManagerCustomerAccessAuditPage from './pages/ManagerCustomerAccessAuditPage'
 import { getReceipt } from './api/receipts'
 import ReceiptListPage from './pages/ReceiptListPage'
@@ -21,6 +22,7 @@ import { ApprovalDetailPage, ApprovalListPage } from './pages/ApprovalPages'
 
 export const router = createBrowserRouter([
   { path: "/manager", Component: ManagerPage },
+  { path: '/manager/system/managers', Component: SystemManagersPage },
   { path: '/manager/customer-access-audits', Component: ManagerCustomerAccessAuditPage },
   { path: "/manager/approval-lines", Component: ApprovalListPage },
   { path: "/manager/approval-requests/:approvalRequestId", Component: ApprovalDetailPage },

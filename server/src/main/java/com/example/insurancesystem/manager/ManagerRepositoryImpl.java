@@ -79,6 +79,7 @@ public class ManagerRepositoryImpl implements ManagerRepository {
 				LEFT JOIN receipt r
 					ON r.manager_id = m.id
 					AND r.receipt_status = 'REVIEW_START'
+				WHERE m.title <> 'SYSTEM_ADMIN'
 				GROUP BY m.id, m.department
 				ORDER BY COUNT(r.id) ASC, m.id ASC
 				LIMIT 1
@@ -87,6 +88,29 @@ public class ManagerRepositoryImpl implements ManagerRepository {
 		return jdbcTemplate.query(sql,
 				this::mapManager
 		).stream().findFirst();
+	}
+
+	@Override
+	public List<Manager> findPage(long afterId, int limit) {
+		String sql = """
+				SELECT id, department, title, clearance_level
+				FROM manager
+				WHERE id > ?
+				ORDER BY id
+				LIMIT ?
+				""";
+		return jdbcTemplate.query(sql, this::mapManager, afterId, limit);
+	}
+
+	@Override
+	public boolean updateAssignment(long managerId, String department, ManagerClearanceLevel clearanceLevel) {
+		String sql = """
+				UPDATE manager
+				SET department = ?, clearance_level = ?
+				WHERE id = ?
+				""";
+		int updatedRows = jdbcTemplate.update(sql, department, clearanceLevel.name(), managerId);
+		return updatedRows > 0 || findById(managerId).isPresent();
 	}
 
 	private Manager mapManager(ResultSet row, int rowNumber) throws SQLException {

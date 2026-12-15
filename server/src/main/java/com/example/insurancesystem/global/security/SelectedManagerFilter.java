@@ -43,6 +43,7 @@ public class SelectedManagerFilter extends OncePerRequestFilter {
 			case CLAIMS_ADJUSTER, CLAIMS_TEAM_LEADER, CLAIMS_MANAGER ->
 					List.of(new SimpleGrantedAuthority("ROLE_REVIEWER"));
 			case COMPLIANCE_AUDITOR -> List.of(new SimpleGrantedAuthority("ROLE_AUDITOR"));
+			case SYSTEM_ADMIN -> List.of(new SimpleGrantedAuthority("ROLE_SYSTEM_ADMIN"));
 			case UNASSIGNED, PAYOUT_AUTHORIZER -> List.of();
 		};
 

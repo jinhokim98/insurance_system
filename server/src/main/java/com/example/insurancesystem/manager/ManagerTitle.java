@@ -10,7 +10,8 @@ public enum ManagerTitle {
 	CLAIMS_TEAM_LEADER("보상팀장"),
 	CLAIMS_MANAGER("보상부서장"),
 	PAYOUT_AUTHORIZER("보험금 지급 승인권자"),
-	COMPLIANCE_AUDITOR("준법·감사 담당자");
+	COMPLIANCE_AUDITOR("준법·감사 담당자"),
+	SYSTEM_ADMIN("시스템관리자");
 
 	private final String displayName;
 
@@ -19,7 +20,7 @@ public enum ManagerTitle {
 	}
 
 	public boolean canRead(ApprovalType approvalType) {
-		return this != UNASSIGNED;
+		return this != UNASSIGNED && this != SYSTEM_ADMIN;
 	}
 
 	public boolean canApprove(ApprovalType approvalType) {
@@ -29,6 +30,7 @@ public enum ManagerTitle {
 				 PAYOUT_AUTHORIZER -> true;
 			case CLAIMS_ADJUSTER,
 				 COMPLIANCE_AUDITOR,
+				 SYSTEM_ADMIN,
 				 UNASSIGNED -> false;
 		};
 	}

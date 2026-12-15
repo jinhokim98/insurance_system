@@ -14,6 +14,6 @@ CREATE TABLE manager (
            'CLAIMS_TEAM_LEADER',
            'CLAIMS_MANAGER',
            'PAYOUT_AUTHORIZER',
-           'COMPLIANCE_AUDITOR'
+           'COMPLIANCE_AUDITOR', 'SYSTEM_ADMIN'
        ))
 );
